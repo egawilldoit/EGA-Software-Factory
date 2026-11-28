@@ -16,6 +16,7 @@ export const ALLOWED_IDS = Object.freeze([
   'factory-plan',
   'factory-verify',
   'factory-improve',
+  'factory-ship',
   'unslop',
   'principle-outcome-oriented-execution',
   'reference:pstack-license',

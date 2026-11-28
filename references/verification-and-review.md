@@ -1,5 +1,11 @@
 # Verification and Review
 
+## Final diff audits
+
+- Gate integrity. Inspect changes to CI, lint and tests for removed checks, skipped cases, weakened thresholds and bypassed failures. Explain intended gate changes and escalate protected paths.
+- Test quality. Check that assertions fail for the relevant regression, that fixtures exercise the supported behavior, and that incidental implementation details do not make tests brittle.
+- Anti-slop. Inspect `git diff --shortstat` and remove unrelated churn, unused abstractions and redundant checks. Keep review within the existing budget.
+
 Evidence must correspond to the final scoped diff, base/ref, and working-tree state (including uncommitted/dirty changes). A commit SHA alone does not describe uncommitted modifications.
 
 ## Evidence table

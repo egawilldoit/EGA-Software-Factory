@@ -5,6 +5,8 @@ description: "Establish evidence for a change: essential checks, behavior verifi
 
 # Factory Verify
 
+Audit gate integrity, test quality and implementation size in the final diff. For delivery, run the trusted-base gate through `factory-ship`. Use the verification reference for concrete audit checks.
+
 Define and record evidence for the final scoped change. Verification produces an evidence table; review is a separate pass. Same-agent review is never independent.
 
 ## Interface

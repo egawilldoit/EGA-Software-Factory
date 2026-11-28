@@ -5,6 +5,8 @@ description: "Resolve consequential uncertainty into a scoped plan, or turn an i
 
 # Factory Plan
 
+For an ambiguous idea, optionally challenge the premise before planning. Use the planning reference to test the claim and identify a smaller outcome. Clear bugs go directly to a concise plan or issue without an interview.
+
 Produce the smallest useful plan for the requested risk.
 
 ## Interface

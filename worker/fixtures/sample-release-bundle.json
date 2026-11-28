@@ -44,6 +44,16 @@
           ]
         },
         {
+          "id": "factory-ship",
+          "kind": "skill",
+          "title": "factory-ship",
+          "body": "# factory-ship\n\nReleased guidance version: 1.0.0.\n",
+          "sha256": "152d7d56ad2cb41726c3771111be1716efeab6a9cca998a6c2e9e54c3d8e39f6",
+          "references": [
+            "reference:pr-workflows"
+          ]
+        },
+        {
           "id": "factory-improve",
           "kind": "skill",
           "title": "Factory Improve",

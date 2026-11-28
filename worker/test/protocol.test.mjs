@@ -8,7 +8,7 @@ const bundle = JSON.parse(
 );
 const index = createGuidanceIndex(bundle);
 const handler = createMcpHandler({ index });
-const NEW_IDS = ['reference:issue-drafting', 'template:implementation-issue',
+const NEW_IDS = ['factory-ship', 'reference:issue-drafting', 'template:implementation-issue',
   'unslop', 'principle-outcome-oriented-execution', 'reference:pstack-license'];
 
 // Test-only two-release bundle used to verify pinned retrieval and rollback.
