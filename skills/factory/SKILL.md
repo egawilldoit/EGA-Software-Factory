@@ -37,7 +37,7 @@ Choose only the work that the request and risk require:
 
 | Situation | Route |
 | --- | --- |
-| Need resolve consequential uncertainty | `factory-plan` |
+| Need to resolve consequential uncertainty | `factory-plan` |
 | Idea, bug or existing issue to clarify or publish | `factory-plan` issue-drafting mode with `../../references/issue-drafting.md` and `../../templates/implementation-issue.md`; draft by default, publish only when explicitly authorized |
 | Take over or modernize existing PR/branch/thread | `../../references/takeover-and-modernize.md` |
 | Need implementation/investigation | implement directly or with an explicitly permitted delegate |
@@ -49,9 +49,9 @@ Choose only the work that the request and risk require:
 
 Small, clear work may use one agent and skip formal planning. Material unknowns must be surfaced rather than buried in a plan.
 
-If **go auto** is requested, unwatch any owned PR watcher and ask one concise batch through the host question tool when available. Skip answers already supplied. Confirm the primary subagent model/provider, fallback model/provider for unavailability or quota/rate limits, and target branch. Confirmation authorizes execution through `factory-ship` up to SHA-pinned merge into the chosen target, subject to trusted-base policy, human-review paths, native branch protection and all `factory-ship` stop conditions.
+If **go auto** is requested, unwatch any owned PR watcher and ask one concise batch of questions through the host question tool when available, skipping answers already supplied. Confirm the primary subagent model/provider, the fallback model/provider (for unavailability or quota/rate limits), and the target branch. Confirmation authorizes execution through `factory-ship` up to SHA-pinned merge into the chosen target branch, subject to trusted-base policy, human-review paths, native branch protection, and all `factory-ship` stop conditions. If the primary model/provider fails or hits a quota/rate limit, switch to the confirmed fallback and report the switch; if both are unavailable, stop and hand off.
 
-If `factory-ship` is unavailable, use `../../references/pr-workflows.md` for authorized PR handoff, disclose the fallback and honor every delivery limit. Require the deterministic gate for autonomous merge.
+If `factory-ship` is unavailable, use `../../references/pr-workflows.md` for authorized PR handoff, disclose the fallback, and honor every delivery limit. Require the deterministic gate for autonomous merge.
 
 ## 3. Skill compatibility contract
 

@@ -1,6 +1,6 @@
 # Risk and Delivery
 
-For go auto, confirm the primary and fallback subagent models/providers and target branch as described in [factory-ship](../skills/factory-ship/SKILL.md). Confirmation grants delivery through SHA-pinned merge within trusted-base policy, native protections and the skill’s stop conditions.
+For `go auto`, confirm the primary and fallback subagent models/providers and the target branch as described in [factory-ship](../skills/factory-ship/SKILL.md). Confirmation grants delivery through SHA-pinned merge within trusted-base policy, native protections, and the skill's stop conditions.
 
 Assess risk by impact, reversibility, and blast radius, not changed-line count.
 
