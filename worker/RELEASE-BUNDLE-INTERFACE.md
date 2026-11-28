@@ -55,8 +55,8 @@ The parent supplies one generated JSON file; the worker contains no workflow tex
 
 | kind | ids |
 | --- | --- |
-| skill | `factory`, `factory-plan`, `factory-verify`, `factory-improve` |
-| reference | `reference:workflow`, `reference:skill-compatibility`, `reference:verification-and-review`, `reference:risk-and-delivery`, `reference:pr-workflows`, `reference:takeover-and-modernize`, `reference:web-guidance`, `reference:improvement-and-metrics`, `reference:planning`, `reference:issue-drafting`, `reference:synchronization`, `reference:task-summary` |
+| skill | `factory`, `factory-plan`, `factory-verify`, `factory-improve`, `unslop`, `principle-outcome-oriented-execution` |
+| reference | `reference:workflow`, `reference:skill-compatibility`, `reference:verification-and-review`, `reference:risk-and-delivery`, `reference:pr-workflows`, `reference:takeover-and-modernize`, `reference:web-guidance`, `reference:improvement-and-metrics`, `reference:planning`, `reference:issue-drafting`, `reference:synchronization`, `reference:task-summary`, `reference:pstack-license` |
 | doc | `doc:authorization-and-completion-scenarios`, `doc:v4-acceptance-status` |
 | template | `template:task-summary`, `template:implementation-issue` |
 

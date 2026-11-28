@@ -45,6 +45,8 @@ function sourceIdentity() {
 const sources = [];
 for (const name of SKILL_NAMES) {
   sources.push(`skills/${name}/SKILL.md`);
+  const hostPolicy = `skills/${name}/agents/openai.yaml`;
+  if (fsu.isFile(path.join(root, hostPolicy))) sources.push(hostPolicy);
 }
 for (const name of fs.readdirSync(path.join(root, 'references')).sort()) {
   if (name.endsWith('.md')) sources.push(`references/${name}`);

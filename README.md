@@ -2,15 +2,15 @@
 
 Four agent skills for planning, implementing, verifying and reviewing one software outcome. The host supplies models, tools and permissions.
 
-V1.0.1 is published on npm and GitHub, with read-only guidance live on Cloudflare. The workflow design is v4. See [release evidence](docs/v1-release-evidence.md) for tested hosts and remaining gaps.
+V1.1.0 is published on npm and GitHub, with read-only guidance live on Cloudflare. V1.2.0 is the current release candidate: it adds the two opt-in skills below, a CLI fix so `--json` error reports survive invalid options in any order, and the post-v1.1.0 guidance updates. See [release evidence](docs/v1-release-evidence.md) for tested hosts, observed checks and remaining gaps.
 
 ## Install and use
 
 Requires Node.js 22 or later. The installer targets the shared `~/.agents/skills` location used by Codex and OpenCode. Start a fresh host session after installation.
 
 ```sh
-npx @egawilldoit/factory@1.0.1 install
-npx @egawilldoit/factory@1.0.1 doctor
+npx @egawilldoit/factory@1.2.0 install
+npx @egawilldoit/factory@1.2.0 doctor
 ```
 
 In Codex, use `$factory`. In T3/OpenCode, select `factory` in the skill menu or use `/skill:factory` where the client supports that command.
@@ -51,7 +51,7 @@ repository instructions. Recheck current behavior and dependencies, then work
 to the delivery boundary I specify for this implementation task.
 ```
 
-The portable contract is `templates/implementation-issue.md`; detailed guidance is `references/issue-drafting.md`. In the release that includes this change, the read-only MCP channel serves them as `reference:issue-drafting` and `template:implementation-issue`. A pinned older release that predates them still serves its old IDs; requesting the new IDs at that version returns `ID_NOT_IN_RELEASE` rather than current content.
+The portable contract is `templates/implementation-issue.md`; detailed guidance is `references/issue-drafting.md`. Since v1.1.0, the read-only MCP channel serves them as `reference:issue-drafting` and `template:implementation-issue`. A pinned older release that predates them still serves its old IDs; requesting the new IDs at that version returns `ID_NOT_IN_RELEASE` rather than current content.
 
 ## Hosted guidance
 
@@ -75,6 +75,12 @@ Only fixture tooling needs `jq` or Python with PyYAML. The installer has no runt
 - factory-plan: scoped plan with acceptance criteria, slices, verification.
 - factory-verify: evidence table and separate final review; same-agent review labeled same-agent.
 - factory-improve: testable improvement proposal from selected evidence, or none justified.
+
+Two opt-in skills are also available. Use `unslop` to edit prose and
+`principle-outcome-oriented-execution` for a planned rewrite or migration with
+explicit verification boundaries. If you already installed either skill under
+the same name, the npm installer protects files it does not own. Use an isolated
+destination to try Factory's copies.
 
 Skill names match directories and YAML frontmatter per Agent Skills spec.
 
@@ -103,7 +109,8 @@ Synthetic scenario evidence (historical 2026-11-15 run, Linux VM openclaw, bash)
 
 ## Workflow verification status
 
-- v1.1.0 candidate (prepared, not published): 19/19 installer, 20/20 summary, 55/55 delivery (mock host) and 29/29 Worker checks passed; adapter also tested against the actual published v1.0.1 package (pinned new IDs return `ID_NOT_IN_RELEASE`). No v1.1.0 npm/GitHub/Cloudflare release yet.
+- v1.1.0 published (2026-11-16): npm `latest`, GitHub Release marked Latest, and live Cloudflare `/health` all reported `1.1.0` at source commit `1561483…` (re-observed 2026-11-28).
+- v1.2.0 candidate (not yet published): 20/20 installer, 20/20 summary, 55/55 delivery (mock host) and 29/29 Worker checks passed (2026-11-28); adapter also tested against the actual published v1.1.0 package (pinned new IDs — the opt-in skills and `reference:pstack-license` — return `ID_NOT_IN_RELEASE`). No v1.2.0 npm/GitHub/Cloudflare release yet.
 - Synthetic summary scenarios: 20/20 passed (2026-11-16; python3 + PyYAML).
 - Delivery-boundary scenarios vs mock host: 55/55 checks passed (S1-S9 plus added report/escaping/unwritable-report coverage). All external ops were MOCKS; no real provider push/PR/merge/CI/deploy or real automatic deployment exercised (fixtures/t10/README.md).
 - Manifests parse as valid JSON; skill names match directories.
@@ -128,7 +135,7 @@ Theo Browne (MIT License, Copyright (c) 2026 Theo Browne), pinned upstream
 revision `11e37a74d0a6868c121cd0910ab2b3bd9873b92a` (commits touching
 `skills/`, 2026-11-11): `takeover`, `modernize`, `file-pr`, `babysit-pr`,
 `full-send`, `full-stop`, `council`, `sol-loop`. This is idea-level adaptation,
-not a vendored copy; the factory keeps four skills and focused references.
+not a vendored copy; the factory keeps four workflow skills and focused references.
 Per-source provenance is recorded in
 `references/takeover-and-modernize.md` and `references/pr-workflows.md`.
 This adaptation deliberately keeps full-send/full-stop and council

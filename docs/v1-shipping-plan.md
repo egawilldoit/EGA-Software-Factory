@@ -1,8 +1,8 @@
 # V1 shipping plan
 
-Status: v1.0.1 published on 2026-11-16. The installer, release automation and read-only Cloudflare channel are implemented. See [observed release evidence](v1-release-evidence.md) for checks and remaining limits. The existing v4 document describes the workflow design.
+Status: v1.1.0 published on 2026-11-16 on npm, GitHub Releases and the read-only Cloudflare channel. The installer, release automation and read-only Cloudflare channel are implemented. See [observed release evidence](v1-release-evidence.md) for checks and remaining limits. The existing v4 document describes the workflow design.
 
-The v1.1.0 candidate adds portable idea-to-issue guidance (a `reference:issue-drafting` reference and `template:implementation-issue` template) and structured task reports. Its version declarations are prepared and local checks pass, but v1.1.0 is **not yet published or deployed**; v1.0.1 remains the published stable release until a tagged release completes. Pinned v1.0.1 keeps serving its original 18 assets and reports the new IDs as unavailable rather than backfilling content.
+The v1.2.0 candidate adds two opt-in skills (`unslop`, `principle-outcome-oriented-execution`, with `disable-model-invocation: true` and Codex `allow_implicit_invocation: false`, plus the `reference:pstack-license` provenance) and a CLI fix so invalid options return structured JSON error reports when `--json` is present in any order. Its version declarations are prepared and local checks pass (see the evidence document), but v1.2.0 is **not yet published or deployed**; v1.1.0 remains the published stable release until a tagged release completes. Pinned v1.1.0 keeps serving its original 20 assets and reports the new IDs as unavailable rather than backfilling content.
 
 ## Outcome
 

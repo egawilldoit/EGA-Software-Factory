@@ -8,7 +8,8 @@ const bundle = JSON.parse(
 );
 const index = createGuidanceIndex(bundle);
 const handler = createMcpHandler({ index });
-const NEW_IDS = ['reference:issue-drafting', 'template:implementation-issue'];
+const NEW_IDS = ['reference:issue-drafting', 'template:implementation-issue',
+  'unslop', 'principle-outcome-oriented-execution', 'reference:pstack-license'];
 
 // Test-only two-release bundle used to verify pinned retrieval and rollback.
 // It is never deployed and is not public release content.
@@ -163,7 +164,7 @@ test('list_workflows honours a pinned release version', async () => {
   assert.equal(response.result.structuredContent.release.version, '0.9.0');
 });
 
-test('current release lists and retrieves both issue-drafting assets', async () => {
+test('current release lists and retrieves the newer assets', async () => {
   const listed = await call('list_workflows');
   const ids = listed.result.structuredContent.workflows.map((w) => w.id);
   for (const id of NEW_IDS) assert.ok(ids.includes(id), `current list missing ${id}`);
@@ -172,7 +173,7 @@ test('current release lists and retrieves both issue-drafting assets', async () 
     assert.equal(response.result.isError, undefined);
     const result = response.result.structuredContent;
     assert.equal(result.id, id);
-    assert.equal(result.kind, id.split(':')[0]);
+    assert.equal(result.kind, id.includes(':') ? id.split(':')[0] : 'skill');
     assert.equal(result.release.version, '1.0.0');
     assert.equal(result.sha256.length, 64);
     assert.match(result.body, /Released guidance version: 1\.0\.0/);

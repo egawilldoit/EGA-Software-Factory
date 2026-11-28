@@ -147,7 +147,7 @@ function writeLock(home, pid) {
   return p;
 }
 
-const SKILLS = ['factory', 'factory-plan', 'factory-verify', 'factory-improve'];
+const SKILLS = ['factory', 'factory-plan', 'factory-verify', 'factory-improve', 'unslop', 'principle-outcome-oriented-execution'];
 const REFS = ['improvement-and-metrics', 'issue-drafting', 'planning', 'pr-workflows', 'risk-and-delivery', 'skill-compatibility',
   'synchronization', 'takeover-and-modernize', 'task-summary', 'verification-and-review', 'web-guidance', 'workflow'];
 
@@ -165,6 +165,11 @@ check('install lays out complete self-contained bundle; doctor is clean', () => 
   eq(first.status, 0, 'install exit'); ok(first.report.ok, 'install ok'); ok(first.report.changed, 'install changed');
 
   for (const s of SKILLS) ok(fs.existsSync(installed(home, `skills/${s}/SKILL.md`)), 'missing skill ' + s);
+  for (const name of ['unslop', 'principle-outcome-oriented-execution']) {
+    const dir = `skills/${name}`;
+    ok(fs.readFileSync(installed(home, `${dir}/SKILL.md`), 'utf8').includes('disable-model-invocation: true'), 'missing invocation flag ' + name);
+    ok(fs.readFileSync(installed(home, `${dir}/agents/openai.yaml`), 'utf8').includes('allow_implicit_invocation: false'), 'missing Codex invocation policy ' + name);
+  }
   for (const r of REFS) ok(fs.existsSync(installed(home, `references/${r}.md`)), 'missing reference ' + r);
   ok(fs.existsSync(installed(home, 'templates/task-summary.yaml')), 'missing template');
   ok(fs.existsSync(installed(home, 'templates/implementation-issue.md')), 'missing issue template');
@@ -183,6 +188,21 @@ check('install lays out complete self-contained bundle; doctor is clean', () => 
 
   eq(fs.readFileSync(path.join(destOf(home), 'skills', 'unrelated', 'SKILL.md'), 'utf8'), 'UNRELATED\n', 'unrelated skill file');
   eq(fs.readFileSync(path.join(destOf(home), 'references', 'custom.md'), 'utf8'), 'CUSTOM\n', 'unrelated reference');
+});
+
+check('invalid doctor options honor JSON output and retain the usage exit status', () => {
+  const bin = path.join(pkgRoot, 'bin', 'factory.js');
+  for (const args of [['--json', '--bogus'], ['--bogus', '--json']]) {
+    const result = runNode([bin, 'doctor', ...args]);
+    eq(result.status, 1, 'usage exit');
+    const report = JSON.parse(result.stdout);
+    eq(report.ok, false, 'usage report ok');
+    eq(report.error, 'Unknown option: --bogus', 'usage error');
+    eq(report.code, 1, 'usage report code');
+  }
+  const text = runNode([bin, 'doctor', '--bogus']);
+  eq(text.status, 1, 'plain usage exit');
+  ok(text.stdout.includes('FAILED: Unknown option: --bogus'), 'plain usage error');
 });
 
 check('installed content has no absolute path into the source checkout', () => {

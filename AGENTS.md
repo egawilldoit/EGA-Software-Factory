@@ -1,12 +1,12 @@
 # EGA Software Factory
 
-This repository packages a personal software workflow for existing coding agents. The product is four skills, shared references and the smallest distribution tooling needed to use them across supported hosts. It is not a new coding-agent platform.
+This repository packages a personal software workflow for existing coding agents. The product is four workflow skills, two opt-in skills, shared references and the smallest distribution tooling needed to use them across supported hosts. It is not a new coding-agent platform.
 
 ## Working style
 
 Understand the real constraint and make the smallest maintainable change. Reuse existing code and workflows before adding machinery. Resolve routine choices yourself, preserve unrelated work, and continue to the authorized outcome without repeatedly asking permission.
 
-Search before reading; load only relevant files. Keep changes scoped. Do not add abstractions, dependencies, tracking files or extra review rounds without a concrete need. User instructions can override these project defaults; host and tool permissions still apply.
+Search before reading; load only relevant files. Ground recommendations and changes in the relevant code, configuration, or tests. Cite that evidence when reporting material conclusions and distinguish source inspection from observed behavior. Keep changes scoped. Do not add abstractions, dependencies, tracking files or extra review rounds without a concrete need. User instructions can override these project defaults; host and tool permissions still apply.
 
 ## Local VM
 

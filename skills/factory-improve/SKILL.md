@@ -32,6 +32,7 @@ Output:
 5. Decide:
    - No pattern or a single unusual failure: report `no improvement justified`. Optionally note a watch item; change no rule.
    - Recurring supported problem: compare intervention types (instruction/skill text, check/test, environment/tooling, architecture, process) and propose the smallest reversible change. Doing nothing remains an option when no intervention beats its cost.
+   - When a proposed check targets a known failure, run it against a safe reproduction and the corrected behavior before recommending adoption. Use the existing checker or test suite where it can express the rule.
 6. Define validation before proposing application: expected effect, metric and denominator, baseline from the same evidence, scope and window, affected checks to rerun, and a revert trigger.
 7. Report. Applying the proposal is a separate step requiring its own authorization.
 
