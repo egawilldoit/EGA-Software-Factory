@@ -1,8 +1,8 @@
 # V1 shipping plan
 
-Status: v1.1.0 published on 2026-11-16 on npm, GitHub Releases and the read-only Cloudflare channel. The installer, release automation and read-only Cloudflare channel are implemented. See [observed release evidence](v1-release-evidence.md) for checks and remaining limits. The existing v4 document describes the workflow design.
+Status: v1.2.0 published on 2026-11-28 on npm, GitHub Releases, and the read-only Cloudflare channel. The installer, release automation, and read-only Cloudflare channel are implemented and live. See [observed release evidence](v1-release-evidence.md) for checks and remaining limits. The existing v4 document describes the workflow design.
 
-The v1.2.0 candidate adds two opt-in skills (`unslop` and `principle-outcome-oriented-execution`, configured with `disable-model-invocation: true`, Codex `allow_implicit_invocation: false`, and `reference:pstack-license` provenance) and fixes CLI option parsing so `--json` emits structured usage errors regardless of option order or missing values. Version declarations are prepared and local checks pass (see [release evidence](v1-release-evidence.md)), but v1.2.0 is **not yet published or deployed**; v1.1.0 remains the published stable release until a tagged release completes. Pinned v1.1.0 continues serving its original 20 assets and reports the new IDs as unavailable rather than backfilling content.
+V1.2.0 adds two opt-in skills (`unslop` and `principle-outcome-oriented-execution`, configured with `disable-model-invocation: true`, Codex `allow_implicit_invocation: false`, and `reference:pstack-license` provenance) and fixes CLI option parsing so `--json` emits structured usage errors regardless of option order or missing values. Pinned v1.1.0 continues serving its original 20 assets and reports the new IDs as unavailable rather than backfilling content.
 
 ## Outcome
 

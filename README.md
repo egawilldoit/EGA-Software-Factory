@@ -2,7 +2,7 @@
 
 Four agent skills for planning, implementing, verifying and reviewing one software outcome. The host supplies models, tools and permissions.
 
-V1.1.0 is published on npm and GitHub, with read-only guidance live on Cloudflare. V1.2.0 is the current release candidate. It adds the two opt-in skills below, fixes CLI option parsing so `--json` returns structured errors regardless of option order or missing values, and includes the post-v1.1.0 guidance updates. See [release evidence](docs/v1-release-evidence.md) for tested hosts, observed checks, and remaining gaps.
+V1.2.0 is published on npm and GitHub, with read-only guidance live on Cloudflare. It adds the two opt-in skills below, fixes CLI option parsing so `--json` returns structured errors regardless of option order or missing values, and includes the post-v1.1.0 guidance updates. See [release evidence](docs/v1-release-evidence.md) for tested hosts, observed checks, and remaining gaps.
 
 ## Install and use
 

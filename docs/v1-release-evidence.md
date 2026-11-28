@@ -2,29 +2,25 @@
 
 Observed on Linux `openclaw` (Node 24 locally; Node 22 in GitHub Actions). Each section records its own observation date.
 
-## Latest stable release (v1.1.0)
+## Latest stable release (v1.2.0)
 
-- Stable release: [v1.1.0](https://github.com/egawilldoit/EGA-Software-Factory/releases/tag/v1.1.0), marked Latest, published 2026-11-16.
-- Exact source: `15614837c30496d46194c18523914135d0258095`.
-- Package: `@egawilldoit/factory@1.1.0` (npm `latest` dist-tag).
-- MCP: `https://ega-software-factory.a2003-2015.workers.dev/mcp`; observed `/health` on 2026-11-28 reported version `1.1.0`, sourceCommit `15614837c30496d46194c18523914135d0258095`, current 20 assets, previous `1.0.1`.
-- Adds portable idea-to-issue guidance (`reference:issue-drafting`, `template:implementation-issue`) and structured task reports. Recorded 2026-11-16 before publication: building against the **actual published v1.0.1 package** (retrieved with `scripts/release/previous.mjs`) produced a pinned previous release of the original 18 assets, and the new IDs requested at pinned `1.0.1` returned `ID_NOT_IN_RELEASE` with no current-content fallback.
+- Stable release: [v1.2.0](https://github.com/egawilldoit/EGA-Software-Factory/releases/tag/v1.2.0), published 2026-11-28.
+- Exact source: `1b4b9c734599aa297f3412404c2eb598cdc0a340` ([PR #15](https://github.com/egawilldoit/EGA-Software-Factory/pull/15)).
+- Package: `@egawilldoit/factory@1.2.0` (npm `latest` dist-tag).
+- Tarball parity: public npm and GitHub Release archives match byte-for-byte with SHA-256 `0b7a7a8e565f43f0174826ac67f4431bf35427fa1b3f8e87382dec3926b0874d` and integrity `sha512-vYKE8w8xCRb4wb4lKS+eS4WuLWLkp9L3eZEzhiZFqv7ZG2qf3+DPZwKR+/bUOVP3xNktpmBlvATfr15GuTnLBg==`.
+- [Release workflow](https://github.com/egawilldoit/EGA-Software-Factory/actions/runs/46139754864) passed bundle build, tests, single pack, npm publish, GitHub Release creation, and Cloudflare Worker deploy + `/health` identity verification on the first probe.
+- Isolated-home round-trip (`npx @egawilldoit/factory@1.2.0 install` → `doctor` → `uninstall`): passed (`registration`, `integrity`, `references`, and `boundary` all OK; personal `~/.agents` untouched).
+- MCP: `https://ega-software-factory.a2003-2015.workers.dev/mcp`; live `/health` on 2026-11-28 reported `status: "ok"`, version `1.2.0`, `sourceCommit: 1b4b9c734599aa297f3412404c2eb598cdc0a340`, 23 current assets, previous `1.1.0` (`15614837c30496d46194c18523914135d0258095`). Live MCP JSON-RPC verified `initialize`, `tools/list`, `list_workflows` (23 items including `unslop`, `principle-outcome-oriented-execution`, and `reference:pstack-license`), `get_workflow("unslop", "1.2.0")` (OK), and `get_workflow("unslop", "1.1.0")` (refused with error, no backfill).
+- Adds two opt-in skills (`unslop` and `principle-outcome-oriented-execution`, with `disable-model-invocation: true`, Codex `allow_implicit_invocation: false`, and `reference:pstack-license` provenance), fixes CLI `--json` error reporting across invalid option orders and missing values (`--destination --json`, `--host --json`), and includes the post-v1.1.0 guidance updates.
 
-## Earlier releases (v1.0.x)
+## Earlier releases (v1.1.0 and v1.0.x)
 
-- Stable release: [v1.0.1](https://github.com/egawilldoit/EGA-Software-Factory/releases/tag/v1.0.1).
-- Exact source: `8f46e305579e2141888f6a47118457040814298d`.
-- Package: `@egawilldoit/factory@1.0.1`.
-- [Package CI](https://github.com/egawilldoit/EGA-Software-Factory/actions/runs/43875358272) passed 19 installer scenarios and 26 Worker checks.
-- [Release workflow](https://github.com/egawilldoit/EGA-Software-Factory/actions/runs/43875418276) passed publication, GitHub release creation and live Cloudflare health identity verification.
+- Stable release: [v1.1.0](https://github.com/egawilldoit/EGA-Software-Factory/releases/tag/v1.1.0), published 2026-11-16 (`15614837c30496d46194c18523914135d0258095`, 20 assets; remains pinned as previous release on MCP).
+- Stable release: [v1.0.1](https://github.com/egawilldoit/EGA-Software-Factory/releases/tag/v1.0.1) (`8f46e305579e2141888f6a47118457040814298d`).
+- [Package CI (v1.0.1)](https://github.com/egawilldoit/EGA-Software-Factory/actions/runs/43875358272) passed 19 installer scenarios and 26 Worker checks.
+- [Release workflow (v1.0.1)](https://github.com/egawilldoit/EGA-Software-Factory/actions/runs/43875418276) passed publication, GitHub release creation, and live Cloudflare health identity verification.
 
 V1.0.0 published successfully to npm and GitHub but failed Cloudflare health verification: the module exported a function instead of the Workers `{ fetch }` contract. V1.0.1 fixes both entry points and adds a regression check against the generated deployment module. Published versions and tags were preserved.
-
-## Next release (v1.2.0) — candidate, not published
-
-The v1.2.0 candidate adds two opt-in skills (`unslop` and `principle-outcome-oriented-execution`, configured with `disable-model-invocation: true`, Codex `allow_implicit_invocation: false`, and `reference:pstack-license` provenance). It also fixes CLI option parsing so `--json` emits structured usage errors regardless of option order or missing values (and plain text without `--json`), and includes the post-v1.1.0 guidance updates. All version declarations are set to `1.2.0`.
-
-Observed candidate checks on 2026-11-28 (Linux `openclaw`, Node 24): 20/20 installer scenarios, 20/20 summary scenarios, 55/55 delivery-boundary checks (mock host), 5/5 release health-verification tests, and 29/29 Worker tests passed; `git diff --check` was clean. Building against the **actual published v1.1.0 package** (retrieved with `scripts/release/previous.mjs`) produced a current release of 23 assets (including the three new IDs) and a pinned previous release with the original 20 assets. Requesting the new IDs at pinned `1.1.0` returned `ID_NOT_IN_RELEASE` with no current-content fallback. These are local checks against a candidate, not evidence of a published npm package, GitHub release, or live Cloudflare deployment. No v1.2.0 tag, publication, or deployment has occurred; v1.1.0 remains the published stable release until a tagged release completes.
 
 ## Observed distribution checks
 
