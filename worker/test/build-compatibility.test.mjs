@@ -16,11 +16,11 @@ import { createGuidanceIndex, createMcpHandler } from '../src/worker.mjs';
 const REPO_ROOT = fileURLToPath(new URL('../..', import.meta.url));
 const CURRENT = '9.9.9';
 const PREVIOUS = '9.9.8';
-const NEW_PATHS = new Set(['references/issue-drafting.md', 'templates/implementation-issue.md',
+const NEW_PATHS = new Set(['skills/factory-ship/SKILL.md', 'references/issue-drafting.md', 'templates/implementation-issue.md',
   'skills/unslop/SKILL.md', 'skills/principle-outcome-oriented-execution/SKILL.md',
   'references/pstack-license.md']);
 const CANONICAL = [
-  ...['factory', 'factory-plan', 'factory-verify', 'factory-improve', 'unslop', 'principle-outcome-oriented-execution'].map((id) => [`skills/${id}/SKILL.md`, id]),
+  ...['factory', 'factory-plan', 'factory-verify', 'factory-improve', 'factory-ship', 'unslop', 'principle-outcome-oriented-execution'].map((id) => [`skills/${id}/SKILL.md`, id]),
   ...['workflow', 'skill-compatibility', 'verification-and-review', 'risk-and-delivery', 'pr-workflows',
     'takeover-and-modernize', 'web-guidance', 'improvement-and-metrics', 'planning', 'issue-drafting',
     'synchronization', 'task-summary', 'pstack-license'].map((id) => [`references/${id}.md`, `reference:${id}`]),
@@ -76,7 +76,7 @@ test('build adapter keeps old releases valid and new IDs unavailable on them', a
     const generated = JSON.parse(await readFile(join(root, 'worker', 'generated', 'released-guidance.json'), 'utf8'));
     assert.deepEqual(generated.releases.map((r) => r.version), [CURRENT, PREVIOUS]);
     const ids = (release) => release.items.map((item) => item.id);
-    for (const id of ['reference:issue-drafting', 'template:implementation-issue', 'unslop', 'principle-outcome-oriented-execution', 'reference:pstack-license']) {
+    for (const id of ['factory-ship', 'reference:issue-drafting', 'template:implementation-issue', 'unslop', 'principle-outcome-oriented-execution', 'reference:pstack-license']) {
       assert.ok(ids(generated.releases[0]).includes(id), `current release missing ${id}`);
       assert.ok(!ids(generated.releases[1]).includes(id), `old release unexpectedly contains ${id}`);
     }
@@ -91,11 +91,11 @@ test('build adapter keeps old releases valid and new IDs unavailable on them', a
       }));
       return (await response.json()).result;
     }
-    const oldNew = await callTool({ id: 'reference:issue-drafting', version: PREVIOUS });
+    const oldNew = await callTool({ id: 'factory-ship', version: PREVIOUS });
     assert.equal(oldNew.isError, true);
     assert.equal(oldNew.structuredContent.error.code, 'ID_NOT_IN_RELEASE');
     assert.doesNotMatch(oldNew.content[0].text, /Released guidance version: 9\.9\.9/);
-    const currentNew = await callTool({ id: 'reference:issue-drafting', version: CURRENT });
+    const currentNew = await callTool({ id: 'factory-ship', version: CURRENT });
     assert.equal(currentNew.isError, undefined);
     assert.match(currentNew.structuredContent.body, /Released guidance version: 9\.9\.9/);
     const oldExisting = await callTool({ id: 'reference:planning', version: PREVIOUS });

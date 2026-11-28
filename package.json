@@ -1,7 +1,7 @@
 {
   "name": "@egawilldoit/factory",
-  "version": "1.2.0",
-  "description": "Portable local installer for the EGA Software Factory skills bundle.",
+  "version": "2.0.0",
+  "description": "Local installer and delivery gate for the EGA Software Factory skills bundle.",
   "license": "UNLICENSED",
   "bin": {
     "factory": "bin/factory.js"
@@ -14,6 +14,7 @@
   ],
   "scripts": {
     "build": "node scripts/build-bundle.js && node scripts/build-worker.mjs",
+    "test:gate": "node --test tests/gate/run-scenarios.js",
     "test:package": "node tests/installer/run-scenarios.js"
   },
   "engines": {

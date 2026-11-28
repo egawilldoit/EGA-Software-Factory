@@ -1,5 +1,9 @@
 # Planning
 
+## Optional premise challenge
+
+For an ambiguous idea, identify the user, the problem they experience and what evidence would change the proposed solution. Check whether a smaller experiment would resolve the consequential uncertainty. Ask only when the answer changes the plan. A clear bug goes directly to a concise plan or issue.
+
 factory-plan resolves consequential uncertainty into the smallest useful plan for the requested risk. It also drafts issues from ideas and bugs. Planning is not a universal approval gate and never creates issues, commits, branches, or other external writes by itself: issue drafting produces local text by default and publishes only when the user explicitly requests publication in an identified repository. See [issue-drafting.md](issue-drafting.md).
 
 ## Proportionality

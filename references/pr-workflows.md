@@ -1,5 +1,7 @@
 # PR Workflows and Delivery Outcomes
 
+For the deterministic GitHub delivery flow and stopping conditions, use [factory-ship](../skills/factory-ship/SKILL.md). On `go auto`, confirm the primary and fallback subagent models/providers and the target branch in one batch before autonomous execution. Unwatch before asking or handing off, and stay silent on no-op wakes.
+
 Use when work involves filing, monitoring, or handing off a PR/MR, or when the
 requested outcome is "get the change live" versus "PR only". Keep boundary and
 authorization rules in `risk-and-delivery.md`; this reference covers the PR

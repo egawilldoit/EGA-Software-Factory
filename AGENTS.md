@@ -1,6 +1,6 @@
 # EGA Software Factory
 
-This repository packages a personal software workflow for existing coding agents. The product is four workflow skills, two opt-in skills, shared references and the smallest distribution tooling needed to use them across supported hosts. It is not a new coding-agent platform.
+This repository packages a personal software workflow for existing coding agents. The product is five workflow skills, two opt-in skills, shared references and the smallest distribution tooling needed to use them across supported hosts. It is not a new coding-agent platform.
 
 ## Working style
 
@@ -20,7 +20,7 @@ Keep secret values out of chat, tool output, logs, commits, tests, release bundl
 
 ## Repository map
 
-- `skills/`: the four canonical workflow entry points.
+- `skills/`: the five canonical workflow entry points.
 - `references/` and `templates/`: shared guidance and optional outcome records.
 - `.codex-plugin/`, `.agents/plugins/`, `.opencode/`: current host packaging and discovery configuration.
 - `fixtures/` and `tests/scenarios/`: focused checks, including mock delivery and summary validation.

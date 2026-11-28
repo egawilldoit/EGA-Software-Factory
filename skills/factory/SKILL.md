@@ -37,18 +37,21 @@ Choose only the work that the request and risk require:
 
 | Situation | Route |
 | --- | --- |
-| Need resolve consequential uncertainty | `factory-plan` |
+| Need to resolve consequential uncertainty | `factory-plan` |
 | Idea, bug or existing issue to clarify or publish | `factory-plan` issue-drafting mode with `../../references/issue-drafting.md` and `../../templates/implementation-issue.md`; draft by default, publish only when explicitly authorized |
 | Take over or modernize existing PR/branch/thread | `../../references/takeover-and-modernize.md` |
 | Need implementation/investigation | implement directly or with an explicitly permitted delegate |
 | Final behavior verification | `factory-verify` |
 | Separate final code review | `factory-verify` review pass (bounded: one reviewer) |
-| File, monitor, or hand off a PR/MR | `../../references/pr-workflows.md` |
+| Publish, steward, or deliver a PR | [factory-ship](../factory-ship/SKILL.md) |
 | Web/UI/accessibility work | relevant available web guidance plus `factory-verify` |
 | Repeated failures or process improvement | `factory-improve` |
-| Delivery requested | deliver at the exact authorized boundary |
 
 Small, clear work may use one agent and skip formal planning. Material unknowns must be surfaced rather than buried in a plan.
+
+If **go auto** is requested, unwatch any owned PR watcher and ask one concise batch of questions through the host question tool when available, skipping answers already supplied. Confirm the primary subagent model/provider, the fallback model/provider (for unavailability or quota/rate limits), and the target branch. Confirmation authorizes execution through `factory-ship` up to SHA-pinned merge into the chosen target branch, subject to trusted-base policy, human-review paths, native branch protection, and all `factory-ship` stop conditions. If the primary model/provider fails or hits a quota/rate limit, switch to the confirmed fallback and report the switch; if both are unavailable, stop and hand off.
+
+If `factory-ship` is unavailable, use `../../references/pr-workflows.md` for authorized PR handoff, disclose the fallback, and honor every delivery limit. Require the deterministic gate for autonomous merge.
 
 ## 3. Skill compatibility contract
 
@@ -80,11 +83,8 @@ Delegate only when requested or allowed, genuinely useful, and supported. Never 
 Keep these visible regardless of route; details live in the linked references.
 
 - **Takeover/modernize:** recover the actual head and later corrections, preserve authorship and unrelated work, check whether the goal is superseded; never auto-replace/close a PR or rewrite a branch without authorization. Modernize intent, not just a mechanical rebase.
-- **File PR:** check for an existing PR, review the scoped diff, keep the description problem/solution/evidence focused, and check for secrets and private details while preserving contributor credit.
-- **Babysit PR:** watch only when requested or needed to complete the authorized finish; otherwise hand off with current status. Use the host's supported watcher only (one per PR); only the owning thread watches, delegated children never watch, and no custom polling. Verify findings before fixing, reject unrelated scope creep, honor actual required checks/reviews, and separate finishing work from watching and handoff.
-- **Bounded review:** one reviewer, at most two reviewer runs per task, chosen model respected; no forced Sol, council, or automatic fan-out. Follow `factory-verify` for model selection. Findings carry evidence, severity and disposition; make scoped fixes, rerun affected checks, and stop at optional nits. No mandatory extra cycle after a docs-only change.
 - **Delivery outcomes:** permission is separate from readiness. Assess automatic effects early; never infer blanket production authorization from silence. Later instructions update scope, but host/tool restrictions still apply.
-- **No-merge / PR-ready:** apply only when the user clearly requests that outcome. A plain "stop"/"pause"/"full stop" means stop — begin no new edits, pushes, review rounds or watchers. When authorized, preserve the no-merge boundary; do not inherit automatic disabling of auto-merge/queue settings without authorization. Resolve conflicting automation before pushing rather than silently changing settings.
+- **No-merge and full stop:** PR-only and no-merge requests cap delivery at PR. A plain stop, pause or full stop ends work immediately. Preserve existing automation settings unless authorized to change them.
 - **Council:** optional and user-requested only; no unbounded rounds or score gates.
 - **Issue publication:** draft by default. An explicit request authorizes only the requested issues and necessary references in the identified repository; verify the destination and resulting links, disclose partial failures, and never start coding from publication alone (`../../references/issue-drafting.md`).
 
