@@ -39,8 +39,10 @@ Choose the mode from the request, not from the amount of ceremony available. A c
 - Planning depth follows risk (impact, reversibility, blast radius), not changed-line count.
 - For high-risk work, state invariants and at least one permission, input, partial-failure, and compatibility failure case when relevant.
 - Distinguish static checks from real-behavior checks; static inspection alone is not proof of user behavior.
+- When a domain term changes the data model or expected behavior, check existing usage and record the agreed meaning in the spec or glossary. If an interaction remains hard to judge from a spec, compare small prototypes before committing to a design.
+- For a measurable improvement, define the baseline, target, measurement conditions, and stopping point.
 - Acceptance criteria must be observable and tied to evidence, including negative criteria when risk warrants.
-- Slices must leave the system working and be independently verifiable; omit them for trivial work.
+- Make slices independently verifiable and keep the system working at delivery boundaries. For an explicitly phased rewrite or migration, define where temporary breakage is acceptable, how to reverse it, and which final static and runtime checks must pass. Omit slices for trivial work.
 - Ask only consequential questions; resolve routine choices autonomously and record assumptions.
 - For takeover/ modernization work, resolve the actual head and later corrections first and check whether the goal is already superseded before planning a rebase; see `../../references/takeover-and-modernize.md`.
 - In issue-drafting mode, record the inspected revision and distinguish facts, user decisions, recommendations and assumptions. Research factual answers; ask only consequential questions and batch independent ones.

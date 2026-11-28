@@ -16,12 +16,14 @@ import { createGuidanceIndex, createMcpHandler } from '../src/worker.mjs';
 const REPO_ROOT = fileURLToPath(new URL('../..', import.meta.url));
 const CURRENT = '9.9.9';
 const PREVIOUS = '9.9.8';
-const NEW_PATHS = new Set(['references/issue-drafting.md', 'templates/implementation-issue.md']);
+const NEW_PATHS = new Set(['references/issue-drafting.md', 'templates/implementation-issue.md',
+  'skills/unslop/SKILL.md', 'skills/principle-outcome-oriented-execution/SKILL.md',
+  'references/pstack-license.md']);
 const CANONICAL = [
-  ...['factory', 'factory-plan', 'factory-verify', 'factory-improve'].map((id) => [`skills/${id}/SKILL.md`, id]),
+  ...['factory', 'factory-plan', 'factory-verify', 'factory-improve', 'unslop', 'principle-outcome-oriented-execution'].map((id) => [`skills/${id}/SKILL.md`, id]),
   ...['workflow', 'skill-compatibility', 'verification-and-review', 'risk-and-delivery', 'pr-workflows',
     'takeover-and-modernize', 'web-guidance', 'improvement-and-metrics', 'planning', 'issue-drafting',
-    'synchronization', 'task-summary'].map((id) => [`references/${id}.md`, `reference:${id}`]),
+    'synchronization', 'task-summary', 'pstack-license'].map((id) => [`references/${id}.md`, `reference:${id}`]),
   ...['authorization-and-completion-scenarios', 'v4-acceptance-status'].map((id) => [`docs/${id}.md`, `doc:${id}`]),
   ['templates/task-summary.yaml', 'template:task-summary'],
   ['templates/implementation-issue.md', 'template:implementation-issue'],
@@ -44,7 +46,7 @@ async function makePackage(root, version, commit, includeNew) {
     version,
     sourceCommit: commit,
     builtAt: '2026-11-16T00:00:00Z',
-    skills: ['factory', 'factory-plan', 'factory-verify', 'factory-improve'],
+    skills: CANONICAL.filter(([relative]) => files.some((file) => file.path === relative) && relative.startsWith('skills/')).map(([, id]) => id),
     files
   };
   await writeFile(join(root, 'bundle', 'bundle.json'), JSON.stringify(descriptor, null, 2) + '\n');
@@ -74,7 +76,7 @@ test('build adapter keeps old releases valid and new IDs unavailable on them', a
     const generated = JSON.parse(await readFile(join(root, 'worker', 'generated', 'released-guidance.json'), 'utf8'));
     assert.deepEqual(generated.releases.map((r) => r.version), [CURRENT, PREVIOUS]);
     const ids = (release) => release.items.map((item) => item.id);
-    for (const id of ['reference:issue-drafting', 'template:implementation-issue']) {
+    for (const id of ['reference:issue-drafting', 'template:implementation-issue', 'unslop', 'principle-outcome-oriented-execution', 'reference:pstack-license']) {
       assert.ok(ids(generated.releases[0]).includes(id), `current release missing ${id}`);
       assert.ok(!ids(generated.releases[1]).includes(id), `old release unexpectedly contains ${id}`);
     }

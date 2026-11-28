@@ -16,6 +16,9 @@ export const ALLOWED_IDS = Object.freeze([
   'factory-plan',
   'factory-verify',
   'factory-improve',
+  'unslop',
+  'principle-outcome-oriented-execution',
+  'reference:pstack-license',
   // canonical references (docs link closure: each reference is its own item)
   'reference:workflow',
   'reference:skill-compatibility',

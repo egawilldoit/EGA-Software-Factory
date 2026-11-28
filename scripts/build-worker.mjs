@@ -6,10 +6,11 @@ import { createGuidanceIndex } from '../worker/src/worker.mjs';
 
 const require = createRequire(import.meta.url);
 const { loadBundle, assertBundle } = require('../lib/bundle.js');
+const { SKILL_NAMES } = require('../lib/constants.js');
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const paths = new Map([
-  ...['factory', 'factory-plan', 'factory-verify', 'factory-improve'].map(id => [`skills/${id}/SKILL.md`, id]),
-  ...['workflow', 'skill-compatibility', 'verification-and-review', 'risk-and-delivery', 'pr-workflows', 'takeover-and-modernize', 'web-guidance', 'improvement-and-metrics', 'planning', 'issue-drafting', 'synchronization', 'task-summary'].map(id => [`references/${id}.md`, `reference:${id}`]),
+  ...SKILL_NAMES.map(id => [`skills/${id}/SKILL.md`, id]),
+  ...['workflow', 'skill-compatibility', 'verification-and-review', 'risk-and-delivery', 'pr-workflows', 'takeover-and-modernize', 'web-guidance', 'improvement-and-metrics', 'planning', 'issue-drafting', 'synchronization', 'task-summary', 'pstack-license'].map(id => [`references/${id}.md`, `reference:${id}`]),
   ...['authorization-and-completion-scenarios', 'v4-acceptance-status'].map(id => [`docs/${id}.md`, `doc:${id}`]),
   ['templates/task-summary.yaml', 'template:task-summary'],
   ['templates/implementation-issue.md', 'template:implementation-issue'],

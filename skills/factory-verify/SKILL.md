@@ -43,6 +43,7 @@ Per criterion, record one of:
 ## Rules
 
 - Build/CI alone is not proof of user behavior.
+- Use the repository's documented way to exercise the affected user flow or public interface. For a reproducible bug, capture before and after evidence when practical. Choose evidence that shows the outcome directly, such as a short recording for an interaction or focused command output for an API or CLI. Identify test data and mocked dependencies when they affect what the result proves.
 - Evidence must correspond to the final scoped diff, including uncommitted (dirty) state.
 - After meaningful review fixes, rebase/conflict resolution, or other invalidating changes, repeat affected checks.
 - Same-agent review is not independent; label it `same-agent`.

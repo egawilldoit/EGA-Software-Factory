@@ -55,6 +55,28 @@
           ]
         },
         {
+          "id": "unslop",
+          "kind": "skill",
+          "title": "Unslop",
+          "description": "Opt-in prose editing: cut AI tells while preserving meaning and intended tone.",
+          "body": "# Unslop\n\nOpt-in prose editing: cut AI tells while preserving meaning and intended tone.\n\nReleased guidance version: 1.0.0.\nThis text is guidance only; it performs no execution and has no repository access.",
+          "sha256": "5eddcafe5eddcafe5eddcafe5eddcafe5eddcafe5eddcafe5eddcafe5eddcafe",
+          "references": [
+            "reference:pstack-license"
+          ]
+        },
+        {
+          "id": "principle-outcome-oriented-execution",
+          "kind": "skill",
+          "title": "Outcome-Oriented Execution",
+          "description": "Opt-in execution for planned rewrites and migrations with explicit phase and verification boundaries.",
+          "body": "# Outcome-Oriented Execution\n\nOpt-in execution for planned rewrites and migrations with explicit phase and verification boundaries.\n\nReleased guidance version: 1.0.0.\nThis text is guidance only; it performs no execution and has no repository access.",
+          "sha256": "6eddcafe6eddcafe6eddcafe6eddcafe6eddcafe6eddcafe6eddcafe6eddcafe",
+          "references": [
+            "reference:pstack-license"
+          ]
+        },
+        {
           "id": "reference:workflow",
           "kind": "reference",
           "title": "Workflow",
@@ -160,6 +182,14 @@
           "references": [
             "doc:authorization-and-completion-scenarios"
           ]
+        },
+        {
+          "id": "reference:pstack-license",
+          "kind": "reference",
+          "title": "Pstack Skill License",
+          "description": "MIT license and provenance for the two opt-in pstack-derived skills.",
+          "body": "# Pstack Skill License\n\nMIT license and provenance for the two opt-in pstack-derived skills.\n\nReleased guidance version: 1.0.0.\nThis text is guidance only; it performs no execution and has no repository access.",
+          "sha256": "7eddcafe7eddcafe7eddcafe7eddcafe7eddcafe7eddcafe7eddcafe7eddcafe"
         },
         {
           "id": "doc:authorization-and-completion-scenarios",
