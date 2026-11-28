@@ -148,7 +148,7 @@ function writeLock(home, pid) {
 }
 
 const SKILLS = ['factory', 'factory-plan', 'factory-verify', 'factory-improve', 'unslop', 'principle-outcome-oriented-execution'];
-const REFS = ['improvement-and-metrics', 'issue-drafting', 'planning', 'pr-workflows', 'risk-and-delivery', 'skill-compatibility',
+const REFS = ['improvement-and-metrics', 'issue-drafting', 'planning', 'pr-workflows', 'pstack-license', 'risk-and-delivery', 'skill-compatibility',
   'synchronization', 'takeover-and-modernize', 'task-summary', 'verification-and-review', 'web-guidance', 'workflow'];
 
 // ---------------------------------------------------------------------------
