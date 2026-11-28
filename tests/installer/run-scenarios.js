@@ -200,6 +200,14 @@ check('invalid doctor options honor JSON output and retain the usage exit status
     eq(report.error, 'Unknown option: --bogus', 'usage error');
     eq(report.code, 1, 'usage report code');
   }
+  for (const flag of ['--destination', '--host']) {
+    const missing = runNode([bin, 'doctor', flag, '--json']);
+    eq(missing.status, 1, flag + ' missing value exit');
+    const report = JSON.parse(missing.stdout);
+    eq(report.ok, false, flag + ' missing value ok');
+    eq(report.error, `${flag} requires a value.`, flag + ' missing value error');
+    eq(report.code, 1, flag + ' missing value code');
+  }
   const text = runNode([bin, 'doctor', '--bogus']);
   eq(text.status, 1, 'plain usage exit');
   ok(text.stdout.includes('FAILED: Unknown option: --bogus'), 'plain usage error');
