@@ -1,6 +1,6 @@
 {
   "name": "@egawilldoit/factory",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "description": "Local installer and delivery gate for the EGA Software Factory skills bundle.",
   "license": "UNLICENSED",
   "bin": {

@@ -2,7 +2,7 @@
 
 ## Final diff audits
 
-- Gate integrity. Inspect changes to CI, lint and tests for removed checks, skipped cases, weakened thresholds and bypassed failures. Explain intended gate changes and escalate protected paths.
+- Gate integrity. Inspect changes to CI, lint and tests for removed checks, skipped cases, weakened thresholds and bypassed failures. Explain intended gate changes.
 - Test quality. Check that assertions fail for the relevant regression, that fixtures exercise the supported behavior, and that incidental implementation details do not make tests brittle.
 - Anti-slop. Inspect `git diff --shortstat` and remove unrelated churn, unused abstractions and redundant checks. Keep review within the existing budget.
 

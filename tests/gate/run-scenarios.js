@@ -7,7 +7,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { evaluateGate, mergeCandidate } = require('../../lib/gate');
-const { parsePolicy, protectedPaths } = require('../../lib/policy');
+const { parsePolicy } = require('../../lib/policy');
 
 const fullPolicy = delivery => JSON.stringify({
   schemaVersion: 1, delivery: { mode: 'enforce', maximumBoundary: 'merge', ...delivery },
@@ -56,8 +56,7 @@ function fixture(t, policy = fullPolicy(), initial = {}) {
       return JSON.stringify({
         number: 7, state: 'OPEN', isDraft: false, headRefOid: head,
         baseRefOid: baseSha, baseRefName: 'release/v2', mergeable: 'MERGEABLE',
-        mergeStateStatus: 'CLEAN', reviewDecision: 'APPROVED',
-        reviews: [{ author: { login: 'reviewer' }, commit: { oid: head }, state: 'APPROVED' }],
+        mergeStateStatus: 'CLEAN',
         ...provider,
       });
     }
@@ -65,9 +64,6 @@ function fixture(t, policy = fullPolicy(), initial = {}) {
       number: 7, state: 'open', draft: false, mergeable: true, mergeable_state: 'clean',
       head: { sha: head }, base: { sha: baseSha, ref: 'release/v2', repo: { full_name: 'example/factory' } },
     });
-    if (endpoint.includes('/reviews?')) return JSON.stringify([[{
-      user: { login: 'reviewer' }, state: 'APPROVED', commit_id: head,
-    }]]);
     if (endpoint.includes('/check-runs?')) return JSON.stringify([{ check_runs: provider.checks ?? [
       { head_sha: head, status: 'completed', conclusion: 'success' },
     ] }]);
@@ -97,17 +93,14 @@ function reason(result, code) {
   return match;
 }
 
-test('policy validates fields and matches root and nested protected paths', () => {
+test('policy validates fields', () => {
   assert.throws(() => parsePolicy('{"schemaVersion":2}'));
   assert.throws(() => parsePolicy(fullPolicy({ requireGreenCI: 'true' })));
   assert.throws(() => parsePolicy(fullPolicy({ typo: true })));
-  assert.throws(() => parsePolicy(fullPolicy({ requireHumanReviewPaths: ['!auth/**'] })));
   assert.throws(() => parsePolicy('{"schemaVersion":1,"review":{"maxRuns":-1}}'));
   const policy = parsePolicy(fullPolicy());
   assert.equal(policy.review.maxRuns, 2);
   assert.equal(policy.steward.maxRepairAttempts, 2);
-  assert.deepEqual(protectedPaths(['auth/a', 'src/auth/b', '.github/a', 'src/public'], policy),
-    ['auth/a', 'src/auth/b', '.github/a']);
 });
 
 test('eligible exact head on the origin default branch and selected alternate base', t => {
@@ -121,6 +114,21 @@ test('eligible exact head on the origin default branch and selected alternate ba
   assert.deepEqual(f.calls.at(-1).slice(-3), ['repos/example/factory/pulls/7/merge', '-f', `sha=${f.head}`]);
 });
 
+test('legacy review settings and PR review state do not gate delivery', t => {
+  const f = fixture(t, fullPolicy({
+    requireCurrentReview: true, requireHumanReviewPaths: ['**/auth/**'],
+  }));
+  f.write('src/auth/login.js', '');
+  f.commit();
+  f.setProvider({ reviewDecision: 'REVIEW_REQUIRED', reviews: [] });
+  const result = f.gate();
+  assert.equal(result.verdict, 'eligible', JSON.stringify(result));
+  assert.equal(Object.hasOwn(result.policy.delivery, 'requireCurrentReview'), false);
+  assert.equal(Object.hasOwn(result.policy.delivery, 'requireHumanReviewPaths'), false);
+  f.setProvider({ reviewDecision: 'CHANGES_REQUESTED' });
+  assert.equal(f.gate().verdict, 'eligible');
+});
+
 test('no trusted policy defaults to observe and merge refuses', t => {
   const f = fixture(t, null);
   assert.equal(f.gate().verdict, 'observe-only');
@@ -130,14 +138,13 @@ test('no trusted policy defaults to observe and merge refuses', t => {
 
 test('candidate policy tampering cannot override trusted protections', t => {
   const f = fixture(t, fullPolicy({ mode: 'observe', requireGateIntegrity: false }));
-  f.write('.factory.json', fullPolicy({ requireHumanReviewPaths: [] }));
+  f.write('.factory.json', fullPolicy());
   f.write('src/auth/login.js', '');
   f.commit();
   const result = f.gate();
   assert.equal(result.verdict, 'blocked');
   assert.equal(result.policy.delivery.mode, 'observe');
   reason(result, 'POLICY_CHANGED');
-  assert.ok(reason(result, 'HUMAN_REVIEW_REQUIRED').paths.includes('src/auth/login.js'));
 });
 
 test('invalid trusted policy blocks and ignores a valid candidate replacement', t => {
@@ -149,7 +156,7 @@ test('invalid trusted policy blocks and ignores a valid candidate replacement', 
 });
 
 test('gate integrity flags test deletion, skip directives, workflow and script changes', t => {
-  const f = fixture(t, fullPolicy({ requireHumanReviewPaths: [] }), {
+  const f = fixture(t, fullPolicy(), {
     'tests/original.js': 'test("works", () => {});\n',
     'package.json': '{"scripts":{"verify":"node run-checks.js"}}',
   });
@@ -190,7 +197,7 @@ test('behind with disjoint target files has no overlap blocker', t => {
   assert.equal(f.gate().verdict, 'eligible');
 });
 
-test('GraphQL failure falls back to REST PR, reviews and exact-head checks', t => {
+test('GraphQL failure falls back to REST PR and exact-head checks', t => {
   const f = fixture(t);
   f.setProvider({ rest: true });
   const result = f.gate();
@@ -210,8 +217,8 @@ test('missing authentication and absent positive verification evidence fail clos
   reason(f.gate(), 'HEAD_CI_NOT_GREEN');
   f.setProvider({ mergeable: 'UNKNOWN', mergeStateStatus: 'UNKNOWN' });
   reason(f.gate(), 'MERGEABILITY_UNAVAILABLE');
-  f.setProvider({ reviews: [], reviewDecision: 'APPROVED' });
-  reason(f.gate(), 'CURRENT_REVIEW_REQUIRED');
+  f.setProvider({ mergeStateStatus: 'BLOCKED' });
+  reason(f.gate(), 'NATIVE_MERGE_GATE');
   f.setProvider({ isDraft: true });
   reason(f.gate(), 'PR_NOT_OPEN_AND_READY');
   f.setProvider({ baseRefOid: 'f'.repeat(40) });

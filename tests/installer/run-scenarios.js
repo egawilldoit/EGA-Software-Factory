@@ -12,6 +12,8 @@ const crypto = require('crypto');
 
 const ROOT = path.resolve(__dirname, '../..');
 const BASE_VERSION = require(path.join(ROOT, 'package.json')).version;
+const [baseMajor, baseMinor, basePatch] = BASE_VERSION.split(".").map(Number);
+const UPDATE_VERSION = `${baseMajor}.${baseMinor}.${basePatch + 1}`;
 const TMP_BASE = fs.existsSync('/tmp/opencode') ? '/tmp/opencode' : os.tmpdir();
 const work = fs.mkdtempSync(path.join(TMP_BASE, 'factory-package-test-'));
 
@@ -115,11 +117,11 @@ try {
   pkg2 = path.join(work, 'pkg2-package');
   fs.cpSync(pkgRoot, pkg2, { recursive: true });
   const pj = JSON.parse(fs.readFileSync(path.join(pkg2, 'package.json'), 'utf8'));
-  pj.version = '2.0.1';
+  pj.version = UPDATE_VERSION;
   fs.writeFileSync(path.join(pkg2, 'package.json'), JSON.stringify(pj, null, 2) + '\n');
   const descPath = path.join(pkg2, 'bundle', 'bundle.json');
   const desc = JSON.parse(fs.readFileSync(descPath, 'utf8'));
-  desc.version = '2.0.1';
+  desc.version = UPDATE_VERSION;
   const target = 'references/workflow.md';
   const targetPath = path.join(pkg2, 'bundle', 'files', target);
   const updated = fs.readFileSync(targetPath, 'utf8') + '\nV2_MARKER\n';
@@ -263,8 +265,8 @@ check('update stages and verifies, rollback swaps one previous bundle and back',
   eq(upd.status, 0, 'update exit');
   ok(upd.report.ok, 'update ok');
   eq(upd.report.installed, BASE_VERSION, 'installed shown');
-  eq(upd.report.requested, '2.0.1', 'requested shown');
-  eq(manifestOf(home).version, '2.0.1', 'manifest updated');
+  eq(upd.report.requested, UPDATE_VERSION, 'requested shown');
+  eq(manifestOf(home).version, UPDATE_VERSION, 'manifest updated');
   ok(fs.readFileSync(installed(home, 'references/workflow.md'), 'utf8').includes('V2_MARKER'), 'v2 content present');
   ok(fs.existsSync(path.join(destOf(home), '.ega-factory', 'previous', 'manifest.json')), 'previous saved');
 
@@ -273,14 +275,14 @@ check('update stages and verifies, rollback swaps one previous bundle and back',
 
   const back = callFactory(pkg2, home, ['rollback']);
   eq(back.status, 0, 'rollback exit');
-  eq(back.report.from, '2.0.1', 'rollback from');
+  eq(back.report.from, UPDATE_VERSION, 'rollback from');
   eq(back.report.to, BASE_VERSION, 'rollback to');
   eq(manifestOf(home).version, BASE_VERSION, 'manifest rolled back');
   ok(!fs.readFileSync(installed(home, 'references/workflow.md'), 'utf8').includes('V2_MARKER'), 'v2 marker gone');
 
   const forwardAgain = callFactory(pkg2, home, ['rollback']);
   eq(forwardAgain.status, 0, 'second rollback exit');
-  eq(forwardAgain.report.to, '2.0.1', 'previous becomes rolled-back-from version');
+  eq(forwardAgain.report.to, UPDATE_VERSION, 'previous becomes rolled-back-from version');
 });
 
 check('collision with an unowned skill refuses install without changes', () => {
@@ -313,7 +315,7 @@ check('recovery restores previous bundle after interrupted update with dead lock
   eq(upd.status, 0, 'recovered update exit');
   eq(upd.report.recovery.action, 'restored-previous', 'restored previous action');
   eq(upd.report.recovery.version, BASE_VERSION, 'restored version');
-  eq(manifestOf(home).version, '2.0.1', 'update completed after recovery');
+  eq(manifestOf(home).version, UPDATE_VERSION, 'update completed after recovery');
   ok(fs.readFileSync(installed(home, workflowRel), 'utf8').includes('V2_MARKER'), 'v2 content restored after recovery');
 });
 
@@ -329,7 +331,7 @@ check('recovery blocks and preserves unknown local edits after interruption', ()
   eq(res.status, 4, 'recovery refusal exit');
   ok(res.report.error.includes('Refusing recovery'), 'recovery message');
   eq(fs.readFileSync(target, 'utf8'), before, 'user edit untouched by blocked recovery');
-  eq(manifestOf(home).version, '2.0.1', 'manifest untouched');
+  eq(manifestOf(home).version, UPDATE_VERSION, 'manifest untouched');
 });
 
 check('a live lock owner is never cleared', () => {
