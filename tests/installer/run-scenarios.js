@@ -516,6 +516,49 @@ check('frontmatter and isolated host registration inputs are valid', () => {
   ok(JSON.parse(fs.readFileSync(cp, 'utf8')).skills === skillsRoot, 'isolated Codex registration path');
 });
 
+check('uninstall prunes nested skill subdirectories such as agents/', () => {
+  const home = freshHome('home-uninstall-clean');
+  const dest = destOf(home);
+  eq(callFactory(pkgRoot, home, ['install']).status, 0, 'install');
+  ok(fs.existsSync(installed(home, 'skills/unslop/agents/openai.yaml')), 'nested agent file installed');
+  const res = callFactory(pkgRoot, home, ['uninstall']);
+  eq(res.status, 0, 'uninstall exit');
+  eq(fs.existsSync(path.join(dest, 'skills', 'unslop')), false, 'unslop dir removed');
+  eq(fs.existsSync(path.join(dest, 'skills', 'principle-outcome-oriented-execution')), false, 'principle dir removed');
+  eq(fs.existsSync(path.join(dest, 'skills')), false, 'empty skills root removed');
+});
+
+check('rollback succeeds cleanly when a managed file was deleted locally', () => {
+  const home = freshHome('home-rollback-deleted');
+  eq(callFactory(pkgRoot, home, ['install']).status, 0, 'install');
+  eq(callFactory(pkg2, home, ['update']).status, 0, 'update');
+  fs.unlinkSync(installed(home, 'references/workflow.md'));
+  const res = callFactory(pkg2, home, ['rollback']);
+  eq(res.status, 0, 'rollback exit');
+  ok(res.report.ok, 'rollback ok');
+  ok(fs.existsSync(installed(home, 'references/workflow.md')), 'restored previous file');
+  eq(callFactory(pkgRoot, home, ['doctor']).status, 0, 'doctor clean after rollback');
+});
+
+check('in-process recovery with allowSelfLock executes while lock is held by current pid', () => {
+  const { runRecovery, acquireLock, releaseLock } = require(path.join(pkgRoot, 'lib', 'recovery'));
+  const { makePaths } = require(path.join(pkgRoot, 'lib', 'paths'));
+  const home = freshHome('home-self-lock');
+  eq(callFactory(pkgRoot, home, ['install']).status, 0, 'install');
+  const paths = makePaths(destOf(home));
+  acquireLock(paths, 'update');
+  try {
+    let blocked = false;
+    try { runRecovery(paths); } catch (err) { blocked = /still holds the lock/.test(err.message); }
+    ok(blocked, 'default runRecovery refuses active self lock');
+    const recovered = runRecovery(paths, { allowSelfLock: true });
+    eq(recovered.recovered, true, 'allowSelfLock recovers stale transient state');
+    eq(recovered.action, 'cleaned', 'cleaned intact install');
+  } finally {
+    releaseLock(paths);
+  }
+});
+
 // ---------------------------------------------------------------------------
 console.log('\n' + results.filter((r) => r.pass).length + '/' + results.length + ' scenarios passed.');
 console.log('Workspace: ' + work);

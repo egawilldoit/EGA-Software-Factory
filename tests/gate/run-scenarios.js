@@ -256,3 +256,43 @@ test('base movement during the gate refuses the merge write', t => {
   reason(result, 'PR_BASE_MOVED');
   assert.equal(f.calls.some(args => args.includes('PUT')), false);
 });
+
+test('gate integrity ignores skip text in non-test files, catches focused/polyglot skips, and allows new package scripts', t => {
+  const f = fixture(t, fullPolicy(), {
+    'package.json': '{"scripts":{"test":"node --test"}}',
+  });
+  f.write('README.md', 'Documenting test.skip() and xit() in prose should not block.\n');
+  f.write('package.json', '{"scripts":{"test":"node --test","test:extra":"node extra.js"}}');
+  f.commit();
+  assert.equal(f.gate().verdict, 'eligible', 'prose skip text and newly added test script stay eligible');
+
+  f.write('tests/polyglot.test.js', 'it.only("focus", () => {});\n');
+  f.write('tests/test_py.py', '@pytest.mark.skip(reason="flaky")\ndef test_x(): pass\n');
+  f.write('tests/main_test.go', 'func TestX(t *testing.T) { t.Skip("later") }\n');
+  f.write('tests/lib_test.rs', '#[ignore]\n#[test]\nfn it_works() {}\n');
+  f.commit();
+  const { findings } = reason(f.gate(), 'GATE_INTEGRITY');
+  assert.equal(findings.filter(item => item.kind === 'skipped-test-added').length, 4);
+});
+
+test('mergeMethod flows from policy and CLI override, and errors surface sanitized detail', t => {
+  const f = fixture(t, fullPolicy({ mergeMethod: 'squash' }));
+  const squash = mergeCandidate({ ...f.options, sha: f.head });
+  assert.equal(squash.merged, true);
+  assert.equal(squash.mergeMethod, 'squash');
+  assert.ok(f.calls.at(-1).includes('merge_method=squash'));
+
+  const rebase = mergeCandidate({ ...f.options, sha: f.head, mergeMethod: 'rebase' });
+  assert.equal(rebase.merged, true);
+  assert.equal(rebase.mergeMethod, 'rebase');
+  assert.ok(f.calls.at(-1).includes('merge_method=rebase'));
+
+  const failed = evaluateGate({ ...f.options, gh() { throw new Error('HTTP 401: Bad credentials'); } });
+  const ghReason = reason(failed, 'GITHUB_EVIDENCE_UNAVAILABLE');
+  assert.match(ghReason.detail, /Bad credentials/);
+
+  const badFlag = spawnSync(process.execPath, [cli, 'merge', '--sha', 'a'.repeat(40), '--merge-method', 'fast-forward', '--json'], {
+    cwd: f.cwd, encoding: 'utf8',
+  });
+  assert.equal(badFlag.status, 1);
+});

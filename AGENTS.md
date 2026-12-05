@@ -8,10 +8,6 @@ Understand the real constraint and make the smallest maintainable change. Reuse 
 
 Search before reading; load only relevant files. Ground recommendations and changes in the relevant code, configuration, or tests. Cite that evidence when reporting material conclusions and distinguish source inspection from observed behavior. Keep changes scoped. Do not add abstractions, dependencies, tracking files or extra review rounds without a concrete need. User instructions can override these project defaults; host and tool permissions still apply.
 
-## Local VM
-
-When running on Linux host `openclaw` as user `ubuntu`, verify the environment and executable `/home/ubuntu/.local/bin/heavy`, then read `/home/ubuntu/.config/agent-vm/AGENTS.md` before project commands. Apply those rules only on that VM. Do not change host configuration or stop unrelated processes as a side effect of repository work.
-
 ## Environment files and credentials
 
 You have standing permission to inspect and use relevant environment files, including `.env` and `.env.*`, and existing credentials to complete the authorized task. Do not ask again merely because a needed value is in an environment file. Use only the relevant values and confirm the destination account or project before external writes.
