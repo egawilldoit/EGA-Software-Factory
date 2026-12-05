@@ -540,6 +540,20 @@ check('rollback succeeds cleanly when a managed file was deleted locally', () =>
   eq(callFactory(pkgRoot, home, ['doctor']).status, 0, 'doctor clean after rollback');
 });
 
+check('pruneEmptyDirs refuses a symlinked root and leaves its target intact', () => {
+  const home = freshHome('home-prune-symlink');
+  const dest = destOf(home);
+  const outside = path.join(work, 'outside-prune-target');
+  fs.mkdirSync(path.join(outside, 'nested'), { recursive: true });
+  fs.mkdirSync(path.join(dest, 'skills'), { recursive: true });
+  const link = path.join(dest, 'skills', 'factory-ship');
+  fs.symlinkSync(outside, link, 'dir');
+  const fsu = require(path.join(pkgRoot, 'lib', 'fs-util'));
+  fsu.pruneEmptyDirs(link);
+  ok(fs.existsSync(path.join(outside, 'nested')), 'external nested dir preserved');
+  ok(fs.lstatSync(link).isSymbolicLink(), 'symlinked root preserved');
+});
+
 check('in-process recovery with allowSelfLock executes while lock is held by current pid', () => {
   const { runRecovery, acquireLock, releaseLock } = require(path.join(pkgRoot, 'lib', 'recovery'));
   const { makePaths } = require(path.join(pkgRoot, 'lib', 'paths'));
