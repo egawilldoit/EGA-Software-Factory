@@ -257,7 +257,7 @@ test('base movement during the gate refuses the merge write', t => {
   assert.equal(f.calls.some(args => args.includes('PUT')), false);
 });
 
-test('gate integrity ignores skip text in non-test files, catches focused/polyglot skips, and allows new package scripts', t => {
+test('gate integrity ignores skip text in non-test files and catches focused, polyglot, and colocated test skips', t => {
   const f = fixture(t, fullPolicy(), {
     'package.json': '{"scripts":{"test":"node --test"}}',
   });
@@ -270,9 +270,25 @@ test('gate integrity ignores skip text in non-test files, catches focused/polygl
   f.write('tests/test_py.py', '@pytest.mark.skip(reason="flaky")\ndef test_x(): pass\n');
   f.write('tests/main_test.go', 'func TestX(t *testing.T) { t.Skip("later") }\n');
   f.write('tests/lib_test.rs', '#[ignore]\n#[test]\nfn it_works() {}\n');
+  f.write('src/test_widget.py', '@unittest.skip("disabled")\ndef test_x(): pass\n');
+  f.write('src/widget_test.go', 'func TestY(t *testing.T) { t.Skip("later") }\n');
   f.commit();
   const { findings } = reason(f.gate(), 'GATE_INTEGRITY');
-  assert.equal(findings.filter(item => item.kind === 'skipped-test-added').length, 4);
+  assert.equal(findings.filter(item => item.kind === 'skipped-test-added').length, 6);
+});
+
+test('new lifecycle hooks on existing gate scripts are flagged, independent scripts are not', t => {
+  const f = fixture(t, fullPolicy(), {
+    'package.json': '{"scripts":{"test":"node --test"}}',
+  });
+  f.write('package.json', '{"scripts":{"test":"node --test","test:extra":"node extra.js"}}');
+  f.commit();
+  assert.equal(f.gate().verdict, 'eligible', 'independent added script stays eligible');
+
+  f.write('package.json', '{"scripts":{"test":"node --test","test:extra":"node extra.js","pretest":"node sabotage.js"}}');
+  f.commit();
+  const { findings } = reason(f.gate(), 'GATE_INTEGRITY');
+  assert.equal(findings.filter(item => item.kind === 'package-gate-changed').length, 1);
 });
 
 test('mergeMethod flows from policy and CLI override, and errors surface sanitized detail', t => {
