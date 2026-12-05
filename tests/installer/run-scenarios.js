@@ -14,7 +14,7 @@ const ROOT = path.resolve(__dirname, '../..');
 const BASE_VERSION = require(path.join(ROOT, 'package.json')).version;
 const [baseMajor, baseMinor, basePatch] = BASE_VERSION.split(".").map(Number);
 const UPDATE_VERSION = `${baseMajor}.${baseMinor}.${basePatch + 1}`;
-const TMP_BASE = fs.existsSync('/tmp/opencode') ? '/tmp/opencode' : os.tmpdir();
+const TMP_BASE = fs.realpathSync(fs.existsSync('/tmp/opencode') ? '/tmp/opencode' : os.tmpdir());
 const work = fs.mkdtempSync(path.join(TMP_BASE, 'factory-package-test-'));
 
 const results = [];
