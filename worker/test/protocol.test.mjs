@@ -256,10 +256,13 @@ test('notifications are accepted with 202 and no body', async () => {
   assert.equal(await response.text(), '');
 });
 
-test('unsupported MCP-Protocol-Version header returns 400', async () => {
+test('unsupported MCP-Protocol-Version header returns 400 with -32022 and supported versions', async () => {
   const response = await post({ jsonrpc: '2.0', id: 1, method: 'ping' }, { 'mcp-protocol-version': '1900-01-01' });
   assert.equal(response.status, 400);
-  assert.equal((await response.json()).error.code, -32600);
+  const body = await response.json();
+  assert.equal(body.error.code, -32022);
+  assert.ok(body.error.data.supported.includes('2026-07-28'));
+  assert.equal(body.error.data.requested, '1900-01-01');
 });
 
 test('batch requests return one response per request', async () => {
@@ -357,4 +360,49 @@ test('standalone deployment module exposes the Workers fetch contract', async ()
   } finally {
     await rm(root, { recursive: true, force: true });
   }
+});
+
+test('server/discover advertises 2026-07-28 stateless support and serverInfo metadata', async () => {
+  const response = await rpc({
+    jsonrpc: '2.0',
+    id: 'discover-1',
+    method: 'server/discover',
+    params: { _meta: { 'io.modelcontextprotocol/protocolVersion': '2026-07-28' } }
+  }, { 'mcp-protocol-version': '2026-07-28' });
+  assert.ok(response.result.supportedVersions.includes('2026-07-28'));
+  assert.ok(response.result.supportedVersions.includes('2025-11-25'));
+  assert.deepEqual(response.result.capabilities, { tools: { listChanged: false } });
+  assert.equal(response.result._meta['io.modelcontextprotocol/serverInfo'].name, 'ega-software-factory');
+  assert.equal(response.result._meta['io.modelcontextprotocol/serverInfo'].version, '1.0.0');
+});
+
+test('per-request _meta unsupported protocolVersion returns -32022 with supported list', async () => {
+  const response = await rpc({
+    jsonrpc: '2.0',
+    id: 10,
+    method: 'tools/list',
+    params: { _meta: { 'io.modelcontextprotocol/protocolVersion': '1999-01-01' } }
+  });
+  assert.equal(response.error.code, -32022);
+  assert.ok(response.error.data.supported.includes('2026-07-28'));
+  assert.equal(response.error.data.requested, '1999-01-01');
+});
+
+test('Accept: */* is accepted, non-JSON Accept is 406, and CORS omits DELETE', async () => {
+  const okRes = await post({ jsonrpc: '2.0', id: 1, method: 'ping' }, { accept: '*/*' });
+  assert.equal(okRes.status, 200);
+  assert.equal(okRes.headers.get('access-control-allow-methods'), 'GET, POST, OPTIONS');
+
+  const badAccept = await post({ jsonrpc: '2.0', id: 1, method: 'ping' }, { accept: 'text/html' });
+  assert.equal(badAccept.status, 406);
+});
+
+test('Content-Length header exceeding maxBodyBytes is rejected with 413', async () => {
+  const smallLimit = createMcpHandler({ index, maxBodyBytes: 32 });
+  const response = await smallLimit(new Request(url, {
+    method: 'POST',
+    headers: { accept: ACCEPT, 'content-type': 'application/json', 'content-length': '999999' },
+    body: '{}'
+  }));
+  assert.equal(response.status, 413);
 });

@@ -14,7 +14,7 @@ const ROOT = path.resolve(__dirname, '../..');
 const BASE_VERSION = require(path.join(ROOT, 'package.json')).version;
 const [baseMajor, baseMinor, basePatch] = BASE_VERSION.split(".").map(Number);
 const UPDATE_VERSION = `${baseMajor}.${baseMinor}.${basePatch + 1}`;
-const TMP_BASE = fs.existsSync('/tmp/opencode') ? '/tmp/opencode' : os.tmpdir();
+const TMP_BASE = fs.realpathSync(fs.existsSync('/tmp/opencode') ? '/tmp/opencode' : os.tmpdir());
 const work = fs.mkdtempSync(path.join(TMP_BASE, 'factory-package-test-'));
 
 const results = [];
@@ -514,6 +514,63 @@ check('frontmatter and isolated host registration inputs are valid', () => {
   fs.writeFileSync(cp, JSON.stringify({ skills: skillsRoot }));
   ok(JSON.parse(fs.readFileSync(oc, 'utf8')).skills[0] === skillsRoot, 'isolated OpenCode registration path');
   ok(JSON.parse(fs.readFileSync(cp, 'utf8')).skills === skillsRoot, 'isolated Codex registration path');
+});
+
+check('uninstall prunes nested skill subdirectories such as agents/', () => {
+  const home = freshHome('home-uninstall-clean');
+  const dest = destOf(home);
+  eq(callFactory(pkgRoot, home, ['install']).status, 0, 'install');
+  ok(fs.existsSync(installed(home, 'skills/unslop/agents/openai.yaml')), 'nested agent file installed');
+  const res = callFactory(pkgRoot, home, ['uninstall']);
+  eq(res.status, 0, 'uninstall exit');
+  eq(fs.existsSync(path.join(dest, 'skills', 'unslop')), false, 'unslop dir removed');
+  eq(fs.existsSync(path.join(dest, 'skills', 'principle-outcome-oriented-execution')), false, 'principle dir removed');
+  eq(fs.existsSync(path.join(dest, 'skills')), false, 'empty skills root removed');
+});
+
+check('rollback succeeds cleanly when a managed file was deleted locally', () => {
+  const home = freshHome('home-rollback-deleted');
+  eq(callFactory(pkgRoot, home, ['install']).status, 0, 'install');
+  eq(callFactory(pkg2, home, ['update']).status, 0, 'update');
+  fs.unlinkSync(installed(home, 'references/workflow.md'));
+  const res = callFactory(pkg2, home, ['rollback']);
+  eq(res.status, 0, 'rollback exit');
+  ok(res.report.ok, 'rollback ok');
+  ok(fs.existsSync(installed(home, 'references/workflow.md')), 'restored previous file');
+  eq(callFactory(pkgRoot, home, ['doctor']).status, 0, 'doctor clean after rollback');
+});
+
+check('pruneEmptyDirs refuses a symlinked root and leaves its target intact', () => {
+  const home = freshHome('home-prune-symlink');
+  const dest = destOf(home);
+  const outside = path.join(work, 'outside-prune-target');
+  fs.mkdirSync(path.join(outside, 'nested'), { recursive: true });
+  fs.mkdirSync(path.join(dest, 'skills'), { recursive: true });
+  const link = path.join(dest, 'skills', 'factory-ship');
+  fs.symlinkSync(outside, link, 'dir');
+  const fsu = require(path.join(pkgRoot, 'lib', 'fs-util'));
+  fsu.pruneEmptyDirs(link);
+  ok(fs.existsSync(path.join(outside, 'nested')), 'external nested dir preserved');
+  ok(fs.lstatSync(link).isSymbolicLink(), 'symlinked root preserved');
+});
+
+check('in-process recovery with allowSelfLock executes while lock is held by current pid', () => {
+  const { runRecovery, acquireLock, releaseLock } = require(path.join(pkgRoot, 'lib', 'recovery'));
+  const { makePaths } = require(path.join(pkgRoot, 'lib', 'paths'));
+  const home = freshHome('home-self-lock');
+  eq(callFactory(pkgRoot, home, ['install']).status, 0, 'install');
+  const paths = makePaths(destOf(home));
+  acquireLock(paths, 'update');
+  try {
+    let blocked = false;
+    try { runRecovery(paths); } catch (err) { blocked = /still holds the lock/.test(err.message); }
+    ok(blocked, 'default runRecovery refuses active self lock');
+    const recovered = runRecovery(paths, { allowSelfLock: true });
+    eq(recovered.recovered, true, 'allowSelfLock recovers stale transient state');
+    eq(recovered.action, 'cleaned', 'cleaned intact install');
+  } finally {
+    releaseLock(paths);
+  }
 });
 
 // ---------------------------------------------------------------------------

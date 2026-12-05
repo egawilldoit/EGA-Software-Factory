@@ -44,10 +44,11 @@ export const ALLOWED_IDS = Object.freeze([
 const ALLOWED = new Set(ALLOWED_IDS);
 const SERVER_NAME = 'ega-software-factory';
 const REPOSITORY_URL = 'https://github.com/egawilldoit/EGA-Software-Factory';
-// 2025-11-25 is the latest initialization-based MCP revision. The 2026-07-28
-// revision replaces initialize with per-request metadata; it is not implemented.
+// Dual-era MCP support: 2026-07-28 (stateless server/discover + per-request _meta)
+// alongside legacy initialization-based revisions (2025-11-25, 2025-06-18, 2025-03-26).
 const PROTOCOL_VERSION = '2025-11-25';
 const SUPPORTED_PROTOCOL_VERSIONS = Object.freeze([
+  '2026-07-28',
   '2025-11-25',
   '2025-06-18',
   '2025-03-26'
@@ -326,8 +327,8 @@ function rpcResult(id, result) {
   return { jsonrpc: '2.0', id, result };
 }
 
-function rpcError(id, code, message) {
-  return { jsonrpc: '2.0', id, error: { code, message } };
+function rpcError(id, code, message, data) {
+  return { jsonrpc: '2.0', id, error: data === undefined ? { code, message } : { code, message, data } };
 }
 
 function toolsListResult() {
@@ -370,6 +371,20 @@ function toolsListResult() {
         annotations: readOnly
       }
     ]
+  };
+}
+
+function serverDiscoverResult(index) {
+  return {
+    supportedVersions: [...SUPPORTED_PROTOCOL_VERSIONS],
+    capabilities: { tools: { listChanged: false } },
+    instructions: 'Read-only guidance retrieval. Discover with server/discover or tools/list, then call tools/call. This server cannot access repositories, execute code or write files.',
+    _meta: {
+      'io.modelcontextprotocol/serverInfo': {
+        name: SERVER_NAME,
+        version: currentRelease(index).version
+      }
+    }
   };
 }
 
@@ -420,7 +435,17 @@ function dispatch(message, index) {
   if (!hasId) return null; // notifications and client responses: accept silently
 
   const id = message.id;
+  const metaVersion = message.params && typeof message.params === 'object' && !Array.isArray(message.params)
+    ? message.params._meta?.['io.modelcontextprotocol/protocolVersion']
+    : undefined;
+  if (metaVersion !== undefined && !SUPPORTED_PROTOCOL_VERSIONS.includes(metaVersion)) {
+    return rpcError(id, -32022, 'Unsupported protocol version', {
+      supported: [...SUPPORTED_PROTOCOL_VERSIONS],
+      requested: metaVersion
+    });
+  }
   switch (message.method) {
+    case 'server/discover': return rpcResult(id, serverDiscoverResult(index));
     case 'initialize': return rpcResult(id, initializeResult(message.params, index));
     case 'ping': return rpcResult(id, {});
     case 'tools/list': return rpcResult(id, toolsListResult());
@@ -437,7 +462,7 @@ function applyCors(headers, request, allowedOrigins) {
     headers.set('access-control-allow-origin', origin);
     headers.append('vary', 'Origin');
   }
-  headers.set('access-control-allow-methods', 'GET, POST, DELETE, OPTIONS');
+  headers.set('access-control-allow-methods', 'GET, POST, OPTIONS');
   headers.set('access-control-allow-headers', 'content-type, accept, mcp-protocol-version, mcp-session-id');
   headers.set('access-control-max-age', '600');
   return headers;
@@ -461,7 +486,7 @@ function healthResponse(request, index, options) {
   const previous = hasPrevious ? index.releases.get(index.previousVersion) : null;
   return jsonResponse({
     status: 'ok',
-    server: { name: SERVER_NAME, protocolVersion: PROTOCOL_VERSION, endpoint: MCP_PATH },
+    server: { name: SERVER_NAME, protocolVersion: PROTOCOL_VERSION, supportedProtocolVersions: [...SUPPORTED_PROTOCOL_VERSIONS], endpoint: MCP_PATH },
     release: releaseMeta(current, 'current'),
     previous: hasPrevious ? releaseMeta(previous, 'previous') : null,
     allowedIdCount: ALLOWED_IDS.length,
@@ -512,14 +537,22 @@ export function createMcpHandler(options = {}) {
     }
 
     const accept = request.headers.get('accept') ?? '';
-    if (!accept.includes('application/json')) {
-      return jsonResponse({ error: 'Accept header must list application/json' }, request, settings, 406);
+    if (!/(?:application\/(?:json|\*)|\*\/\*)/i.test(accept)) {
+      return jsonResponse({ error: 'Accept header must allow application/json' }, request, settings, 406);
     }
     const protocolHeader = request.headers.get('mcp-protocol-version');
     if (protocolHeader && !SUPPORTED_PROTOCOL_VERSIONS.includes(protocolHeader)) {
       return jsonResponse(
-        rpcError(null, -32600, `Unsupported MCP-Protocol-Version: ${protocolHeader}`),
+        rpcError(null, -32022, 'Unsupported protocol version', {
+          supported: [...SUPPORTED_PROTOCOL_VERSIONS],
+          requested: protocolHeader
+        }),
         request, settings, 400);
+    }
+
+    const contentLength = Number(request.headers.get('content-length'));
+    if (Number.isFinite(contentLength) && contentLength > settings.maxBodyBytes) {
+      return jsonResponse(rpcError(null, -32600, 'Request body too large'), request, settings, 413);
     }
 
     let body;

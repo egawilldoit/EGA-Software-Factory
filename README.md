@@ -9,8 +9,8 @@ v2.0.0 introduced the `factory-ship` skill, the `go auto` autonomous delivery ru
 Requires Node.js 22 or later. The installer targets the shared `~/.agents/skills` location used by Codex and OpenCode. Start a fresh host session after installation.
 
 ```sh
-npx @egawilldoit/factory@1.2.0 install
-npx @egawilldoit/factory@1.2.0 doctor
+npx @egawilldoit/factory@latest install
+npx @egawilldoit/factory@latest doctor
 ```
 
 In Codex, use `$factory`. In T3/OpenCode, select `factory` in the skill menu or use `/skill:factory` where the client supports that command.
@@ -38,10 +38,10 @@ From a Git worktree with authenticated GitHub CLI access:
 ```sh
 factory init
 factory gate --pr 123 --base main --json
-factory merge --pr 123 --base main --sha <full-head-sha> --json
+factory merge --pr 123 --base main --sha <full-head-sha> --merge-method squash --json
 ```
 
-`init` writes a starter `observe` policy and refuses to overwrite an existing one. Review policy changes on their own PR. The gate reads policy from the fetched target branch, defaults to `observe` when absent, and blocks autonomous merge when the candidate edits the policy. Autonomous merge requires `delivery.mode: "enforce"`, `delivery.maximumBoundary: "merge"`, an `eligible` verdict, and explicit user authorization. GitHub enforces native branch protection and the expected head atomically. Factory ignores the retired version 1 settings `delivery.requireCurrentReview` and `delivery.requireHumanReviewPaths`. Because GitHub's merge API has no expected-base SHA field, use strict up-to-date branch protection where base movement must also prevent merge.
+`init` writes a starter `observe` policy and refuses to overwrite an existing one. Review policy changes on their own PR. The gate reads policy from the fetched target branch, defaults to `observe` when absent, and blocks autonomous merge when the candidate edits the policy. Autonomous merge requires `delivery.mode: "enforce"`, `delivery.maximumBoundary: "merge"`, an `eligible` verdict, and explicit user authorization. GitHub enforces native branch protection and the expected head atomically. Factory ignores the retired version 1 settings `delivery.requireCurrentReview` and `delivery.requireHumanReviewPaths`. Only `delivery.*` fields are enforced by the CLI; `review.*` and `steward.*` fields are advisory guidance for the agent. Set `delivery.mergeMethod` (`merge`, `squash`, or `rebase`) or pass `--merge-method` for repositories that restrict merge strategies. Because GitHub's merge API has no expected-base SHA field and fast checks can finish before slower workflows register, configure GitHub branch protection with required status checks and strict up-to-date branches.
 
 For `go auto`, Factory confirms the primary and fallback subagent models/providers and the target branch in one batch before starting autonomous execution. The target defaults to the origin default branch for direct CLI use. GitHub is the supported delivery provider, and stewardship runs within the active agent session. See the [v2 acceptance runbook](docs/v2-release-evidence.md) for local and hosted evidence.
 
@@ -71,7 +71,7 @@ The portable contract is `templates/implementation-issue.md`; detailed guidance 
 
 The Cloudflare MCP channel supplies public released instructions only. It cannot access your repositories, execute work or change production. Its stable URL advances on a stable tagged release. Start by reading the version, then include that version in subsequent retrieval calls to avoid mixing releases.
 
-ChatGPT custom MCP connection testing is deferred. No ChatGPT compatibility is claimed yet. The live endpoint is `https://ega-software-factory.a2003-2015.workers.dev/mcp`. Tool discovery, current/previous retrieval and content parity passed with the official MCP SDK.
+ChatGPT custom MCP connection testing is deferred. No ChatGPT compatibility is claimed yet. The live endpoint is `https://ega-software-factory.a2003-2015.workers.dev/mcp`. Supports both stateless MCP `2026-07-28` (`server/discover` + per-request `_meta`) and legacy `initialize` revisions (`2025-11-25`, `2025-06-18`, `2025-03-26`). Tool discovery, current/previous retrieval and content parity passed with the official MCP SDK.
 
 ## Release and contributor setup
 

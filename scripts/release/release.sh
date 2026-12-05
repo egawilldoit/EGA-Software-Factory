@@ -172,10 +172,14 @@ cmd_prepare() {
   (cd "$REPO_ROOT" && bash -lc "$BUILD_CMD") || fail "canonical bundle build failed"
   assert_release_bundle
 
+  log "running delivery gate tests: npm run test:gate"
+  (cd "$REPO_ROOT" && npm run test:gate) || fail "delivery gate tests failed; nothing published"
   log "running package fixture tests: $TEST_CMD"
   (cd "$REPO_ROOT" && bash -lc "$TEST_CMD") || fail "package fixture tests failed; nothing published"
   log "running worker tests: npm test"
   (cd "$REPO_ROOT/worker" && npm test) || fail "worker tests failed; nothing published"
+  log "running release health verification tests: bash tests/release/health-verification.sh"
+  (cd "$REPO_ROOT" && bash tests/release/health-verification.sh) || fail "release health verification tests failed; nothing published"
   log "prepare passed"
 }
 
