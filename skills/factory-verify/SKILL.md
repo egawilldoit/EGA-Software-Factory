@@ -41,6 +41,13 @@ Per criterion, record one of:
 - `passed`: observed evidence, command or artifact, target environment, scoped revision.
 - `failed`: observed failure and impact.
 - `not checked`: exact reason and impact on delivery/readiness.
+- `not applicable`: unrelated to the change and outside required repository checks.
+
+## Slice 0 and resources
+
+Before editing a recurring failure or an optimization, demonstrate the exact complaint on the actual user path with representative data. Match conditions such as warm resume, dataset size or CI runner class. If evidence is missing, build the tightest real harness as Slice 0. Load `create-verification-skill` via [live skill routing](../factory/SKILL.md#live-egaplugin-routing) when useful. Freeze the baseline for a `be-delusional` spike and compare the candidate under the same conditions before retaining it.
+
+Check disk space before adding a worktree, preserve unrelated changes, and serialize heavy builds and Playwright or browser runs. Use a browser for requested or necessary checks. Remove your disposable worktrees after preserving verified evidence and changes.
 
 ## Rules
 
@@ -50,18 +57,20 @@ Per criterion, record one of:
 - After meaningful review fixes, rebase/conflict resolution, or other invalidating changes, repeat affected checks.
 - Same-agent review is not independent; label it `same-agent`.
 - If an essential check is unavailable, mark it `not checked` with exact reason and readiness impact.
+- Follow the delivery tier in repository AGENTS.md and the required checks for the current GitHub PR or GitLab MR. Treat optional previews and unrelated services as `not applicable`.
+- Use local `.env` values and test credentials under existing repository permissions. Keep values out of chat, logs, commits, PRs and summaries.
 - Do not claim full verification when mandatory evidence is missing.
 - If `factory-verify` is unavailable, `factory` performs a minimal evidence pass and labels it `verification: fallback-inline`.
 
 ## Completion
 
-Once scoped checks and final review pass, proceed to the authorized delivery boundary. Additional tests or reviews need a concrete finding, changed requirement or invalidated evidence. Distinguish required checks and concrete technical blockers from optional improvements; focus on resolving the actual blocker. See `../../references/verification-and-review.md` for completion and blocker handling.
+Once scoped checks and review pass, proceed to the next authorized slice or delivery boundary. Add checks only for a concrete finding, changed requirement or invalidated evidence. See [verification and review](../../references/verification-and-review.md) for blocker handling.
 
 ## Review
 
 Separately assess: requested behavior, omitted requirements, unintended changes, error handling, security, architecture, maintainability, and test coverage. Report limitations honestly. Disclose whether the reviewer is independent of the implementer. Green checks do not authorize production operations or make destructive actions reversible.
 
-Keep independent review optional and bounded: one reviewer, at most two reviewer runs per task. Reuse the user's model choice; otherwise ask once and suggest GPT-6.1 Sol at low effort. Confirm availability and never silently substitute. Record findings with evidence, severity and disposition; make scoped fixes, rerun affected checks, and stop at optional nits. Follow `../../references/verification-and-review.md` for review inputs, limits and unresolved findings.
+Bound independent review to one authorized reviewer and at most two runs per task. Use [the delegation rules](../../references/verification-and-review.md#bounded-review) for model choice and escalation. Record findings with severity, evidence and disposition. Verify scoped fixes and stop at optional nits.
 
 ## Scenario verification (T06)
 

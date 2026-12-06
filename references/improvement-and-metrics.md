@@ -27,6 +27,8 @@ Recurrence means the same root cause, not any failure. There is deliberately no 
 
 ## Intervention comparison
 
+When mistakes or interruptions recur, route to EGAPlugin `correct`. Use `retro` for recurring workflow friction. Follow [live discovery](skill-compatibility.md) and continue with this comparison when MCP is unavailable. Encode a supported lesson in the smallest applicable lint rule, test, script or concise AGENTS.md rule when application is authorized.
+
 When a recurring problem is supported, compare before proposing and prefer the smallest, most reversible option:
 
 | Intervention | Fits when | Cost / risk | Validation |

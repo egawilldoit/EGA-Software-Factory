@@ -10,7 +10,7 @@
   "interface": {
     "displayName": "EGA Software Factory",
     "shortDescription": "Route software work to factory workflows",
-    "longDescription": "Five workflow skills for planning, verification, review, improvement and delivery, plus two opt-in skills for prose editing and phased migrations. Hosts provide execution and permissions; see the release evidence for tested environments.",
+    "longDescription": "Five workflow skills for planning, verification, review, improvement and delivery, plus an opt-in skill for phased migrations. Factory discovers specialized guidance through EGAPlugin. Hosts provide execution and permissions.",
     "developerName": "EGAWILLDOIT",
     "category": "Productivity",
     "capabilities": [

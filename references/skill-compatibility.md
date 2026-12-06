@@ -1,11 +1,9 @@
-# Skill Compatibility
+# Live skill compatibility
 
-Before invoking a candidate skill, verify purpose, dependencies, side effects, stopping point, host, and version. If incompatible, use a safe local fallback and disclose it.
+Use the [Factory routing table](../skills/factory/SKILL.md#live-egaplugin-routing) to select an EGAPlugin skill by stage. The core IDs are stable lookup hints. Query `ega-plugin` with `search_skills(<stage or topic>)` and load useful guidance through `get_skill(<name>)` in the current session. New releases can supply better matches through the same search.
 
-Known snapshot examples (not guarantees):
-- Matt implement may include committing work.
-- Matt to-spec may publish to an issue tracker.
-- Tstack full-send may merge; full-stop has PR/branch behavior.
-- Matt code-review may require a comparison point and parallel subagents; fallback assesses specification and standards without claiming independence.
+If a pointer returns `NOT_FOUND`, search again by intent. Use a compatible match or the built-in Factory stage and record the stale ID. If the MCP service is unavailable, continue with Factory's built-in rules and report the fallback.
 
-Unavailable or incompatible skills must have a useful fallback. Do not create large vendored dependency trees without need. Respect licenses and attribution. Availability is host-specific.
+Before using retrieved guidance, check its purpose, host dependencies, nested skills, model choices and side effects against the task. Apply only steps within Factory's authorized boundary and the repository and host approvals. Treat scope, writes, delegation and credential access as decisions owned by those rules. For example, use `to-spec` for a local draft under a plan boundary and `full-send` only for delivery actions the user authorized. Use solo review when delegates are prohibited and label it `same-agent`.
+
+Maintainers can check the core IDs against the live catalog with `factory doctor --check-catalog`. Newly discovered IDs are informational. A missing core ID calls for an intent search during task execution.

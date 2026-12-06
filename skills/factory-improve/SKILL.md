@@ -31,7 +31,7 @@ Output:
 4. Test for recurrence: count independent occurrences across distinct tasks and revisions, and check disconfirming cases and alternative causes (environment drift, project misconfiguration, stale plugin version, user preference). Recurrence means the same root cause, not any failure.
 5. Decide:
    - No pattern or a single unusual failure: report `no improvement justified`. Optionally note a watch item; change no rule.
-   - Recurring supported problem: compare intervention types (instruction/skill text, check/test, environment/tooling, architecture, process) and propose the smallest reversible change. Doing nothing remains an option when no intervention beats its cost.
+   - Recurring supported problem: for repeated mistakes or interruptions, load `correct` through [live EGAPlugin routing](../factory/SKILL.md#live-egaplugin-routing). For recurring workflow friction, load `retro`. Compare interventions and propose the smallest reversible structural fix, such as a lint rule, test, script or concise AGENTS.md rule. Use the built-in procedure if discovery is unavailable.
    - When a proposed check targets a known failure, run it against a safe reproduction and the corrected behavior before recommending adoption. Use the existing checker or test suite where it can express the rule.
 6. Define validation before proposing application: expected effect, metric and denominator, baseline from the same evidence, scope and window, affected checks to rerun, and a revert trigger.
 7. Report. Applying the proposal is a separate step requiring its own authorization.

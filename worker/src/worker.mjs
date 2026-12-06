@@ -17,7 +17,6 @@ export const ALLOWED_IDS = Object.freeze([
   'factory-verify',
   'factory-improve',
   'factory-ship',
-  'unslop',
   'principle-outcome-oriented-execution',
   'reference:pstack-license',
   // canonical references (docs link closure: each reference is its own item)
@@ -38,7 +37,9 @@ export const ALLOWED_IDS = Object.freeze([
   'doc:v4-acceptance-status',
   // canonical templates
   'template:task-summary',
-  'template:implementation-issue'
+  'template:implementation-issue',
+  // Retained for pinned retrieval from historical Factory bundles.
+  'unslop',
 ]);
 
 const ALLOWED = new Set(ALLOWED_IDS);

@@ -1,6 +1,6 @@
 # pstack skill license
 
-The two opt-in skills come from [pstack by Lauren Tan](https://github.com/cursor/plugins/tree/e58dd043600587dbaf58ba315e7f2b38373eeb43/pstack/skills).
+`principle-outcome-oriented-execution` comes from [pstack by Lauren Tan](https://github.com/cursor/plugins/tree/e58dd043600587dbaf58ba315e7f2b38373eeb43/pstack/skills).
 
 MIT License
 

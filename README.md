@@ -1,6 +1,6 @@
 # EGA Software Factory
 
-Five agent skills for planning, implementing, verifying, reviewing and shipping one software outcome. The host supplies models, tools and permissions.
+Five agent skills for moving an issue or roadmap from planning through verified delivery. The host supplies models, tools and permissions. Factory looks up specialized guidance in the live EGAPlugin catalog.
 
 v2.0.0 introduced the `factory-ship` skill, the `go auto` autonomous delivery rule, and deterministic GitHub delivery commands (`factory init`, `factory gate`, and `factory merge`). v2.0.1 removes the Factory-specific human-review gates. See [v1 release evidence](docs/v1-release-evidence.md) and the [v2 acceptance runbook](docs/v2-release-evidence.md) for tested hosts, observed checks, and remaining gaps.
 
@@ -31,6 +31,14 @@ npx @egawilldoit/factory@latest uninstall
 
 Local installs remain pinned until updated. The installer preserves unrelated skills and refuses updates over local modifications. Rollback and uninstall save modified owned files under `.factory-preserved` before replacing or removing them. `doctor` distinguishes file integrity from real host discovery. If an existing project or plugin already supplies `factory`, choose one installation rather than loading duplicates. It does not silently take ownership of earlier manually copied skills.
 
+### Live catalog check
+
+Regular `factory doctor` runs offline. Opt in to a read-only EGAPlugin catalog check with `factory doctor --check-catalog --json`.
+
+The catalog report lists the endpoint, check status, total unique skills, stale core pointers and new unmapped skills. New IDs are informational. Missing core IDs and an incomplete catalog check both return a nonzero exit status. The local installation checks still run.
+
+Use `--catalog-url <url>` to override `catalog.url` in the current repository's working-tree `.factory.json` (or the current directory outside Git). The default is `https://ega-plugin.a2003-2015.workers.dev/mcp`. Use a public HTTPS endpoint, or HTTP on loopback for a local catalog. Keep credentials out of the URL.
+
 ## Deterministic GitHub delivery
 
 From a Git worktree with authenticated GitHub CLI access:
@@ -43,7 +51,7 @@ factory merge --pr 123 --base main --sha <full-head-sha> --merge-method squash -
 
 `init` writes a starter `observe` policy and refuses to overwrite an existing one. Review policy changes on their own PR. The gate reads policy from the fetched target branch, defaults to `observe` when absent, and blocks autonomous merge when the candidate edits the policy. Autonomous merge requires `delivery.mode: "enforce"`, `delivery.maximumBoundary: "merge"`, an `eligible` verdict, and explicit user authorization. GitHub enforces native branch protection and the expected head atomically. Factory ignores the retired version 1 settings `delivery.requireCurrentReview` and `delivery.requireHumanReviewPaths`. Only `delivery.*` fields are enforced by the CLI; `review.*` and `steward.*` fields are advisory guidance for the agent. Set `delivery.mergeMethod` (`merge`, `squash`, or `rebase`) or pass `--merge-method` for repositories that restrict merge strategies. Because GitHub's merge API has no expected-base SHA field and fast checks can finish before slower workflows register, configure GitHub branch protection with required status checks and strict up-to-date branches.
 
-For `go auto`, Factory confirms the primary and fallback subagent models/providers and the target branch in one batch before starting autonomous execution. The target defaults to the origin default branch for direct CLI use. GitHub is the supported delivery provider, and stewardship runs within the active agent session. See the [v2 acceptance runbook](docs/v2-release-evidence.md) for local and hosted evidence.
+For `go auto`, Factory resolves branch and model choices from the prompt, repository and host, then executes the ordered slices through the authorized stopping point. GitHub supports native delivery and the optional Factory CLI gate. GitLab uses native MR pipeline, approval and merge controls. See the [delivery workflows](references/pr-workflows.md) and [v2 acceptance runbook](docs/v2-release-evidence.md).
 
 ## From an idea to an agent-ready issue
 
@@ -86,22 +94,21 @@ Only fixture tooling needs `jq` or Python with PyYAML. The installer has no runt
 ## Skills
 
 - factory: establish context, scope, risk, capabilities, authorized stopping point; route proportionately.
-- factory-plan: scoped plan with acceptance criteria, slices, verification.
+- factory-plan: ordered roadmap with dependencies, invariants and acceptance evidence.
 - factory-verify: evidence table and separate final review; same-agent review labeled same-agent.
-- factory-ship: publish and steward a verified PR, or merge its verified head when authorized.
+- factory-ship: publish and steward a verified PR or MR, then merge or verify live behavior as authorized.
 - factory-improve: testable improvement proposal from selected evidence, or none justified.
 
-Two opt-in skills are also available. Use `unslop` to edit prose and
-`principle-outcome-oriented-execution` for a planned rewrite or migration with
-explicit verification boundaries. If you already installed either skill under
-the same name, the npm installer protects files it does not own. Use an isolated
-destination to try Factory's copies.
+Use the opt-in `principle-outcome-oriented-execution` for a planned rewrite or
+migration with explicit verification boundaries. EGAPlugin supplies `unslop`
+for prose editing. On version update, the installer removes the old
+Factory-owned `unslop` files and retains their rollback copy.
 
 Skill names match directories and YAML frontmatter per Agent Skills spec.
 
 ## Compatibility and fallbacks
 
-The factory directs agents to check candidate skills for purpose, dependencies, side effects, stopping point, host and version before use (references/skill-compatibility.md), and use a fallback when incompatible. Modern Web Guidance is an optional external source, not bundled (references/web-guidance.md). UI SDK is not a factory dependency.
+Factory searches the live EGAPlugin catalog at specialized stages and uses its built-in workflow if the MCP is unavailable. Retrieved skills follow Factory's authorized stopping point, repo rules and host approvals. See [live routing and compatibility](references/skill-compatibility.md) and [web guidance](references/web-guidance.md).
 
 ## Permission boundaries
 
@@ -153,9 +160,8 @@ revision `11e37a74d0a6868c121cd0910ab2b3bd9873b92a` (commits touching
 not a vendored copy; the factory keeps five workflow skills and focused references.
 Per-source provenance is recorded in
 `references/takeover-and-modernize.md` and `references/pr-workflows.md`.
-This adaptation deliberately keeps full-send/full-stop and council
-**out** of automatic routing: merge/deploy and multi-reviewer rounds require
-the user's stated outcome, and no universal approval gate is added.
+Live routing can use `full-send`, `full-stop` and `council` guidance within
+the user's authorized delivery and delegation scope.
 
 Issue-drafting methods are adapted in original wording from Matt Pocock skills (MIT License, Copyright (c) 2026 Matt Pocock), upstream revision `5863806dd4e15c63174bee4e7515a4256792ecfa`: grilling via grill-me, triage agent briefs, to-spec and to-tickets. No substantial upstream text is copied. Automatic publishing, labels, commits, approval loops, exhaustive interviews, mandatory ticket fan-out and subagent delegation are deliberately not inherited. See `references/issue-drafting.md`.
 
