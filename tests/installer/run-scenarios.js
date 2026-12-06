@@ -149,7 +149,7 @@ function writeLock(home, pid) {
   return p;
 }
 
-const SKILLS = ['factory', 'factory-plan', 'factory-verify', 'factory-improve', 'factory-ship', 'unslop', 'principle-outcome-oriented-execution'];
+const SKILLS = ['factory', 'factory-plan', 'factory-verify', 'factory-improve', 'factory-ship', 'principle-outcome-oriented-execution'];
 const REFS = ['improvement-and-metrics', 'issue-drafting', 'planning', 'pr-workflows', 'pstack-license', 'risk-and-delivery', 'skill-compatibility',
   'synchronization', 'takeover-and-modernize', 'task-summary', 'verification-and-review', 'web-guidance', 'workflow'];
 
@@ -167,11 +167,10 @@ check('install lays out complete self-contained bundle; doctor is clean', () => 
   eq(first.status, 0, 'install exit'); ok(first.report.ok, 'install ok'); ok(first.report.changed, 'install changed');
 
   for (const s of SKILLS) ok(fs.existsSync(installed(home, `skills/${s}/SKILL.md`)), 'missing skill ' + s);
-  for (const name of ['unslop', 'principle-outcome-oriented-execution']) {
-    const dir = `skills/${name}`;
-    ok(fs.readFileSync(installed(home, `${dir}/SKILL.md`), 'utf8').includes('disable-model-invocation: true'), 'missing invocation flag ' + name);
-    ok(fs.readFileSync(installed(home, `${dir}/agents/openai.yaml`), 'utf8').includes('allow_implicit_invocation: false'), 'missing Codex invocation policy ' + name);
-  }
+  const optional = 'skills/principle-outcome-oriented-execution';
+  ok(fs.readFileSync(installed(home, `${optional}/SKILL.md`), 'utf8').includes('disable-model-invocation: true'), 'missing invocation flag');
+  ok(fs.readFileSync(installed(home, `${optional}/agents/openai.yaml`), 'utf8').includes('allow_implicit_invocation: false'), 'missing Codex invocation policy');
+  ok(!packFiles.some(file => file.startsWith('bundle/files/skills/unslop/')), 'retired skill absent from tarball');
   for (const r of REFS) ok(fs.existsSync(installed(home, `references/${r}.md`)), 'missing reference ' + r);
   ok(fs.existsSync(installed(home, 'templates/task-summary.yaml')), 'missing template');
   ok(fs.existsSync(installed(home, 'templates/implementation-issue.md')), 'missing issue template');
@@ -295,6 +294,40 @@ check('collision with an unowned skill refuses install without changes', () => {
   ok(res.report.error.includes('not owned'), 'collision message');
   eq(fs.readFileSync(target, 'utf8'), 'UNOWNED\n', 'unowned file untouched');
   ok(!fs.existsSync(path.join(destOf(home), '.ega-factory', 'manifest.json')), 'no manifest created');
+});
+
+check('update retires owned unslop files and rollback restores them', () => {
+  const legacy = path.join(work, 'legacy-package');
+  fs.cpSync(pkgRoot, legacy, { recursive: true });
+  const descriptorPath = path.join(legacy, 'bundle', 'bundle.json');
+  const descriptor = JSON.parse(fs.readFileSync(descriptorPath, 'utf8'));
+  const files = {
+    'skills/unslop/SKILL.md': '---\nname: unslop\ndescription: Legacy fixture\n---\n',
+    'skills/unslop/agents/openai.yaml': 'policy:\n  allow_implicit_invocation: false\n',
+  };
+  for (const [relative, body] of Object.entries(files)) {
+    const target = path.join(legacy, 'bundle', 'files', relative);
+    fs.mkdirSync(path.dirname(target), { recursive: true });
+    fs.writeFileSync(target, body);
+    descriptor.files.push({ path: relative, sha256: sha(body) });
+  }
+  fs.writeFileSync(descriptorPath, JSON.stringify(descriptor));
+
+  const home = freshHome('home-retirement');
+  eq(callFactory(legacy, home, ['install']).status, 0, 'legacy install');
+  const custom = installed(home, 'skills/unslop/local-note.txt');
+  fs.writeFileSync(custom, 'LOCAL');
+  eq(callFactory(pkg2, home, ['update']).status, 0, 'update');
+  for (const relative of Object.keys(files)) {
+    ok(!fs.existsSync(installed(home, relative)), `removed ${relative}`);
+    ok(!Object.hasOwn(manifestOf(home).files, relative), `retired ${relative} ownership`);
+  }
+  eq(fs.readFileSync(custom, 'utf8'), 'LOCAL', 'unowned file preserved');
+  eq(callFactory(pkg2, home, ['doctor']).status, 0, 'updated installation healthy');
+  eq(callFactory(pkg2, home, ['rollback']).status, 0, 'rollback');
+  for (const [relative, body] of Object.entries(files)) {
+    eq(fs.readFileSync(installed(home, relative), 'utf8'), body, `restored ${relative}`);
+  }
 });
 
 // ---------------------------------------------------------------------------
@@ -520,10 +553,9 @@ check('uninstall prunes nested skill subdirectories such as agents/', () => {
   const home = freshHome('home-uninstall-clean');
   const dest = destOf(home);
   eq(callFactory(pkgRoot, home, ['install']).status, 0, 'install');
-  ok(fs.existsSync(installed(home, 'skills/unslop/agents/openai.yaml')), 'nested agent file installed');
+  ok(fs.existsSync(installed(home, 'skills/principle-outcome-oriented-execution/agents/openai.yaml')), 'nested agent file installed');
   const res = callFactory(pkgRoot, home, ['uninstall']);
   eq(res.status, 0, 'uninstall exit');
-  eq(fs.existsSync(path.join(dest, 'skills', 'unslop')), false, 'unslop dir removed');
   eq(fs.existsSync(path.join(dest, 'skills', 'principle-outcome-oriented-execution')), false, 'principle dir removed');
   eq(fs.existsSync(path.join(dest, 'skills')), false, 'empty skills root removed');
 });

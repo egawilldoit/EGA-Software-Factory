@@ -1,6 +1,6 @@
 # PR Workflows and Delivery Outcomes
 
-For the deterministic GitHub delivery flow and stopping conditions, use [factory-ship](../skills/factory-ship/SKILL.md). On `go auto`, confirm the primary and fallback subagent models/providers and the target branch in one batch before autonomous execution. Unwatch before asking or handing off, and stay silent on no-op wakes.
+Use [factory-ship](../skills/factory-ship/SKILL.md) for `go auto`, delivery tiers and stopping conditions. Unwatch before asking or handing off, and stay silent on no-op wakes.
 
 Use when work involves filing, monitoring, or handing off a PR/MR, or when the
 requested outcome is "get the change live" versus "PR only". Keep boundary and
@@ -8,6 +8,8 @@ authorization rules in `risk-and-delivery.md`; this reference covers the PR
 mechanics and the finishing-versus-watching split.
 
 ## File PR
+
+- Resolve the authorized remote and target branch from the task and repository. Use `gh pr create` / `gh pr checks` for GitHub or `glab mr create` / `glab mr view` for GitLab, or the equivalent native host tools. For merge, follow native protections and verify the exact head. Use `factory gate` and `factory merge` on GitHub where the repository adopts the gate. On GitLab use native MR pipelines, approvals and the expected-head merge option where available.
 
 - Check first whether a PR for this branch already exists. Review the scoped
   diff locally against the base (usually `origin/main`) so its contents match
@@ -69,7 +71,7 @@ When that outcome was actually requested, finish the work to a PR ready for
 the user to merge: proof and review still apply; watch only if requested or
 needed to reach PR-ready. **Never merge.** Do not enable auto-merge, enter a
 merge queue, push to the default branch, bypass branch protection, or delegate
-those actions. Use the merge gate only as a readiness check, then hand off: PR
+  those actions. Use the repository's delivery checks for readiness, then hand off with the PR
 link, final head, verdict, proof, reviewer outcome, remaining risks, and an
 explicit statement that the PR is open and unmerged.
 

@@ -17,10 +17,10 @@ const REPO_ROOT = fileURLToPath(new URL('../..', import.meta.url));
 const CURRENT = '9.9.9';
 const PREVIOUS = '9.9.8';
 const NEW_PATHS = new Set(['skills/factory-ship/SKILL.md', 'references/issue-drafting.md', 'templates/implementation-issue.md',
-  'skills/unslop/SKILL.md', 'skills/principle-outcome-oriented-execution/SKILL.md',
+  'skills/principle-outcome-oriented-execution/SKILL.md',
   'references/pstack-license.md']);
 const CANONICAL = [
-  ...['factory', 'factory-plan', 'factory-verify', 'factory-improve', 'factory-ship', 'unslop', 'principle-outcome-oriented-execution'].map((id) => [`skills/${id}/SKILL.md`, id]),
+  ...['factory', 'factory-plan', 'factory-verify', 'factory-improve', 'factory-ship', 'principle-outcome-oriented-execution'].map((id) => [`skills/${id}/SKILL.md`, id]),
   ...['workflow', 'skill-compatibility', 'verification-and-review', 'risk-and-delivery', 'pr-workflows',
     'takeover-and-modernize', 'web-guidance', 'improvement-and-metrics', 'planning', 'issue-drafting',
     'synchronization', 'task-summary', 'pstack-license'].map((id) => [`references/${id}.md`, `reference:${id}`]),
@@ -32,7 +32,8 @@ const sha256 = (text) => createHash('sha256').update(text).digest('hex');
 
 async function makePackage(root, version, commit, includeNew) {
   const files = [];
-  for (const [relative, id] of CANONICAL) {
+  const paths = includeNew ? CANONICAL : [...CANONICAL, ['skills/unslop/SKILL.md', 'unslop']];
+  for (const [relative, id] of paths) {
     if (!includeNew && NEW_PATHS.has(relative)) continue;
     const body = `# ${id}\n\nReleased guidance version: ${version}.\n`;
     const target = join(root, 'bundle', 'files', relative);
@@ -76,10 +77,12 @@ test('build adapter keeps old releases valid and new IDs unavailable on them', a
     const generated = JSON.parse(await readFile(join(root, 'worker', 'generated', 'released-guidance.json'), 'utf8'));
     assert.deepEqual(generated.releases.map((r) => r.version), [CURRENT, PREVIOUS]);
     const ids = (release) => release.items.map((item) => item.id);
-    for (const id of ['factory-ship', 'reference:issue-drafting', 'template:implementation-issue', 'unslop', 'principle-outcome-oriented-execution', 'reference:pstack-license']) {
+    for (const id of ['factory-ship', 'reference:issue-drafting', 'template:implementation-issue', 'principle-outcome-oriented-execution', 'reference:pstack-license']) {
       assert.ok(ids(generated.releases[0]).includes(id), `current release missing ${id}`);
       assert.ok(!ids(generated.releases[1]).includes(id), `old release unexpectedly contains ${id}`);
     }
+    assert.ok(!ids(generated.releases[0]).includes('unslop'));
+    assert.ok(ids(generated.releases[1]).includes('unslop'));
     assert.ok(ids(generated.releases[1]).includes('reference:planning'));
 
     const handler = createMcpHandler({ index: createGuidanceIndex(generated) });
@@ -100,6 +103,10 @@ test('build adapter keeps old releases valid and new IDs unavailable on them', a
     assert.match(currentNew.structuredContent.body, /Released guidance version: 9\.9\.9/);
     const oldExisting = await callTool({ id: 'reference:planning', version: PREVIOUS });
     assert.match(oldExisting.structuredContent.body, /Released guidance version: 9\.9\.8/);
+    const oldRetired = await callTool({ id: 'unslop', version: PREVIOUS });
+    assert.match(oldRetired.structuredContent.body, /Released guidance version: 9\.9\.8/);
+    const currentRetired = await callTool({ id: 'unslop', version: CURRENT });
+    assert.equal(currentRetired.structuredContent.error.code, 'ID_NOT_IN_RELEASE');
   } finally {
     await rm(root, { recursive: true, force: true });
   }

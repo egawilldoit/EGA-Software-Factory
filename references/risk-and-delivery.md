@@ -1,6 +1,6 @@
 # Risk and Delivery
 
-For `go auto`, confirm the primary and fallback subagent models/providers and the target branch as described in [factory-ship](../skills/factory-ship/SKILL.md). Confirmation grants delivery through SHA-pinned merge within trusted-base policy, native protections, and the skill's stop conditions.
+For `go auto`, resolve model and branch from the task, repository and host using [factory-ship](../skills/factory-ship/SKILL.md). Use the requested outcome to establish authorization.
 
 Assess risk by impact, reversibility, and blast radius, not changed-line count.
 
@@ -16,11 +16,13 @@ Stop at the requested boundary. The rows describe requested actions, not guarant
 
 | Boundary | Performed | Not authorized by this request alone |
 | --- | --- | --- |
+| `plan` | Inspect and return the requested plan or draft | Implementation, issue publication, delivery |
 | `local` | Local commits/report only; no host, network, or provider operation | Push, PR, merge, deploy |
 | `review` | Handoff report with evidence and review-independence disclosure | Push, PR, merge, deploy |
 | `pr` | Push the branch and open a PR/MR on the authorized provider | Merge, deploy |
 | `merge` | Merge an authorized branch, following project rules | Deploy |
 | `deploy` | Deploy an authorized revision, following project rules | Merge, PR |
+| `live` | Complete necessary authorized delivery steps and verify live behavior | Unrelated production operations |
 
 Merge and deploy require authorization covering their effects and compliance with applicable requirements (for example required CI). Authorization may come from the requested outcome; separate approval messages for each step are unnecessary. Do not invent extra approval gates. A merge-only request does not by itself authorize deployment, and a deploy-only request does not by itself authorize merge.
 
@@ -33,6 +35,12 @@ When merge triggers deployment, assess both effects together before merge. If bo
 Distinguish authorization from execution conditions. Identify whether a condition comes from the user, project/infrastructure, or a concrete technical risk. Precautions proposed by the agent are recommendations unless justified as necessary for the actual change; do not silently turn them into universal gates. Known missing migration dependencies or credible data-loss risks still require resolution.
 
 Later user instructions update earlier user conditions where the change is clear. Follow instruction priority: user instructions can change project guidance, but host/tool restrictions still apply. If the intended change is ambiguous, state the exact conflict once rather than repeatedly requesting broad authorization. Do all independent authorized work while awaiting a necessary decision.
+
+## Repository delivery tier
+
+- Read repository AGENTS.md for the tier. A strict production repo may require exact-head CI and independent review. A personal fast-ship repo may allow focused local verification and a direct merge. Honor GitHub or GitLab branch protections in either case.
+- Run checks relevant to the change and mandated by the repository. Mark unrelated services `not applicable` and continue. For example, a local Grafana outage is irrelevant to a change outside observability, and an optional preview is irrelevant when the repo permits merge on green MR checks.
+- Use repository standing permission for relevant `.env` files and test credentials during authorized local verification. Load the values into the consuming command and report only variable names or authentication status. Keep secret values out of chat, logs, commits, PRs and summaries.
 
 ## Delivery report
 

@@ -1,6 +1,6 @@
 # EGA Software Factory
 
-This repository packages a personal software workflow for existing coding agents. The product is five workflow skills, two opt-in skills, shared references and the smallest distribution tooling needed to use them across supported hosts. It is not a new coding-agent platform.
+This repository packages a personal software workflow for existing coding agents. The product is five workflow skills, one opt-in skill, shared references and the smallest distribution tooling needed to use them across supported hosts.
 
 ## Working style
 

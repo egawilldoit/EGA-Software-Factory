@@ -15,16 +15,17 @@ const paths = new Map([
   ['templates/task-summary.yaml', 'template:task-summary'],
   ['templates/implementation-issue.md', 'template:implementation-issue'],
 ]);
+const previousPaths = new Map([...paths, ['skills/unslop/SKILL.md', 'unslop']]);
 
 function release(packageRoot, { strict = true } = {}) {
   const bundle = loadBundle(packageRoot);
   assertBundle(bundle);
   if (!/^\d+\.\d+\.\d+$/.test(bundle.version) || !/^[a-f0-9]{40}$/.test(bundle.sourceCommit)) throw new Error('Stable version and exact source commit required');
-  // An older immutable package can predate assets that are canonical today.
+  // An older immutable package can predate current assets and own retired ones.
   // Map only what that release actually contains; never backfill current
   // content into it. The current package still requires every mapped asset.
   const active = new Map();
-  for (const [relative, id] of paths) {
+  for (const [relative, id] of strict ? paths : previousPaths) {
     if (bundle.fileMap.has(relative)) active.set(relative, id);
     else if (strict) throw new Error(`Missing canonical item: ${relative}`);
   }
