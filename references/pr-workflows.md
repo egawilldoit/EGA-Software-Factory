@@ -26,8 +26,9 @@ mechanics and the finishing-versus-watching split.
   are expected, and only when filing was authorized.
 - Link issues precisely: use `Refs #<id>` for partial slices and `Closes #<id>`
   only when merge satisfies the full completion boundary. When targeting a
-  non-default branch where forge auto-close does not trigger, verify and
-  manually close the issue after merge.
+  non-default branch where forge auto-close does not trigger, close the issue
+  manually after merge only when the full completion boundary is met and issue
+  closure is authorized; otherwise leave it open with a status note.
 - **Read-back hygiene for external docs/reports:** after publishing or updating
   external documentation, wikis, knowledge-base pages, or PR/MR bodies, read
   back the rendered output to catch formatting corruption (such as broken
@@ -39,7 +40,9 @@ mechanics and the finishing-versus-watching split.
 ## CI budget and pre-dispatch
 
 - Verify locally and self-review before marking Ready or spending hosted CI
-  minutes. Keep WIP iterations Draft/local with zero speculative CI loops.
+  minutes. Keep WIP iterations local (or Draft where the forge skips CI on
+  Drafts) and avoid speculative CI loops unless a check can only run in hosted
+  CI; switch to Ready once verified so required checks and review bots run.
 - Pre-dispatch parity: confirm checked-out branch == PR/MR branch == exact
   HEAD SHA, run `--dry-run` where the repository provides one, and confirm
   Ready state when the forge rejects status publication on Draft PRs/MRs.

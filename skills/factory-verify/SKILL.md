@@ -47,14 +47,7 @@ Per criterion, record one of:
 
 Before editing a recurring failure or an optimization, demonstrate the exact complaint on the actual user path with representative data. Match conditions such as warm resume, dataset size or CI runner class. If evidence is missing, build the tightest real harness as Slice 0. Load `create-verification-skill` via [live skill routing](../factory/SKILL.md#live-egaplugin-routing) when useful. Freeze the baseline for a `be-delusional` spike and compare the candidate under the same conditions before retaining it.
 
-Check disk space before adding a worktree, preserve unrelated changes, and serialize heavy builds and Playwright or browser runs. Use a browser for requested or necessary checks. Remove your disposable worktrees after preserving verified evidence and changes.
-
-- Smoke-check a benchmark or test harness on minimal data before full-scale captures.
-- Gate multi-run repeat matrices on Pair 1: stop early if Pair 1 shows no material win, and never queue long unattended batches upfront.
-- Match spike or experiment execution boundaries to the real harness.
-- Keep fast checks (`lint`, `typecheck`, unit tests) out of exclusive heavy locks, and check queue contention before heavy runs.
-
-See [performance and heavy workloads](../../references/verification-and-review.md#performance-and-heavy-workloads) for concrete rules.
+Check disk space before adding a worktree, preserve unrelated changes, and serialize heavy builds, DB and browser runs while keeping fast checks (`lint`, `typecheck`, unit tests) unserialized. Use a browser for requested or necessary checks. Smoke-check harnesses on minimal data first, gate multi-pair benchmark matrices on Pair 1, match spike and harness execution boundaries, and remove disposable worktrees after preserving evidence ([performance and heavy workloads](../../references/verification-and-review.md#performance-and-heavy-workloads)).
 
 ## Rules
 
@@ -79,7 +72,7 @@ Once scoped checks and review pass, proceed to the next authorized slice or deli
 
 Separately assess: requested behavior, omitted requirements, unintended changes, error handling, security, architecture, maintainability, and test coverage. Report limitations honestly. Disclose whether the reviewer is independent of the implementer. Green checks do not authorize production operations or make destructive actions reversible.
 
-Before spending an external review or CI run, run a pre-push solo self-check through four lenses (Reuse, Quality, Efficiency, Root-Cause/Altitude) plus a fail-closed safety and docs check; label it `same-agent`. Report every review pinned to exact `<base-sha>...<head-sha>` as two blocks: `Code Verdict` (`PASS`/`HOLD`) and separate `Delivery/Merge Readiness` (`READY`/`BLOCKED`), so missing CI or approvals are never disguised as code defects. Never click a forge "Approve" from the PR/MR author's own account to simulate independent review; record an explicit owner waiver separately when authorized. See [separate review](../../references/verification-and-review.md#separate-review) and [tests as evidence](../../references/verification-and-review.md#tests-as-evidence).
+Before pushing non-trivial changes or spending an external review or CI run, run a quick solo self-check (Reuse, Quality, Efficiency, Root-Cause plus safety and docs; label `same-agent`). Pin PR/MR reviews to exact `<base-sha>...<head-sha>` and separate `Code Verdict` (`PASS`/`HOLD`) from `Delivery/Merge Readiness` (`READY`/`BLOCKED`) when delivery gates apply, so missing CI or approvals are never disguised as code defects. Never click a forge "Approve" from the author's own account to simulate independent review; record an explicit owner waiver separately when authorized. See [separate review](../../references/verification-and-review.md#separate-review) and [tests as evidence](../../references/verification-and-review.md#tests-as-evidence).
 
 Bound independent review to one authorized reviewer and at most two runs per task. On run 2, re-review only the delta since the last reviewed SHA, open findings, and regressions from fixes—never restart a whole-repo audit. Once static code review passes and runtime checks are pending, stop static review and run verification. Use [the bounded review rules](../../references/verification-and-review.md#bounded-review) for model choice and escalation. Record findings with severity, evidence and disposition. Verify scoped fixes and stop at optional nits.
 

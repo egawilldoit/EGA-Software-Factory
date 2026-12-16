@@ -36,7 +36,7 @@ For each essential criterion report `passed`, `failed`, or `not checked` with co
 ## Performance and heavy workloads
 
 - **Smoke the harness first.** Run the benchmark or test harness on minimal data before full-scale captures. On that fast smoke run, verify the harness JSON/output schema, capture error causes, and confirm plans and diagnostics are not truncated.
-- **Gate repeats on Pair 1.** Run one baseline/candidate pair and stop early if the expected material win or threshold is missed. Never queue long unattended batches (over 10 min) before Pair 1 proves signal.
+- **Gate repeats on Pair 1.** For multi-pair benchmark matrices, run one baseline/candidate pair first and stop early if it misses the target threshold; do not queue long unattended repeat batches until Pair 1 proves signal, unless the user explicitly requested the full matrix upfront.
 - **Match execution boundaries.** Spikes and experiments must use the same transaction, connection and role boundaries as the real harness so measurements reflect actual behavior.
 - **Serialize only truly heavy work.** Keep fast checks (`lint`, `typecheck`, unit tests) unserialized outside exclusive heavy locks, and check queue contention before starting heavy DB, browser or full-build suites.
 
@@ -50,7 +50,7 @@ For each essential criterion report `passed`, `failed`, or `not checked` with co
 
 ## Parallel subagents and shared-host isolation
 
-- Keep one writer per file and give parallel subagents disjoint file scopes. Never mutate another agent's checkout, stash or the default branch.
+- Keep one writer per file and give parallel subagents disjoint file scopes. Never mutate another agent's checkout or stash, and do not edit a shared or protected default branch directly unless the task and repository tier authorize it.
 - Keep parallel children to edits and cheap focused checks. The parent owns integration and consolidated heavy verification (builds, DB, browser suites) unless a subagent is explicitly assigned verification, so children do not thrash shared CPU, database or browser locks.
 - Isolate concurrent work in a dedicated worktree when another task is active in the primary checkout, use ephemeral, non-colliding ports, and stop or clean up only processes and disposable worktrees you started.
 
@@ -103,9 +103,9 @@ If blocked, focus on resolving the blocker through permitted alternatives. Do no
 
 Review separately from verification: requested behavior, omitted requirements, unintended changes, error handling, security, architecture, maintainability, and test coverage. Ground findings in the relevant callers, contracts and failure paths you actually inspected: cite concrete evidence (file, line, command output or observed behavior) and state impact and reachability. Keep the review inside the requested scope; do not expand it on speculative risks without evidence, decline unsupported suggestions with a reason under Bounded review. Report limitations honestly and disclose review independence. Same-agent review is labeled `same-agent` and is not independent.
 
-**Pre-push solo 4-lens self-check.** Before spending an external review or a CI run, run a solo self-check through four lenses—Reuse, Quality, Efficiency, and Root-Cause/Altitude—plus a fail-closed safety and docs check. Resolve concrete findings before requesting external review; label the self-check `same-agent`.
+**Pre-push solo 4-lens self-check.** Before pushing non-trivial changes or spending an external review or CI run, run a concise solo self-check proportional to risk through four lenses—Reuse, Quality, Efficiency, and Root-Cause/Altitude—plus a safety and docs check. Resolve concrete findings first; label the self-check `same-agent`.
 
-**Two-block review output.** Pin each review to exact `<base-sha>...<head-sha>`. Emit separate `Code Verdict` (`PASS`/`HOLD`) and `Delivery/Merge Readiness` (`READY`/`BLOCKED`) blocks. `Code Verdict` covers code correctness only; missing CI, required approvals, or other external evidence belong in `Delivery/Merge Readiness` and are never disguised as code defects. Any head change invalidates the pinned verdict.
+**Two-block review output.** Pin each review to exact `<base-sha>...<head-sha>`. When delivery or merge gates apply, emit separate `Code Verdict` (`PASS`/`HOLD`) and `Delivery/Merge Readiness` (`READY`/`BLOCKED`) blocks so missing CI, required approvals, or other external evidence are never disguised as code defects (local-only or read-only reviews need only `Code Verdict`). Any substantive change invalidates the pinned verdict; comment, doc, or format-only tweaks do not require a new review cycle.
 
 **Honest approval.** Never click a forge "Approve" from the PR/MR author's own account to simulate independent review. Record same-agent review as `same-agent`; when an authorized owner waives independent review, record the explicit owner waiver separately and never present it as independent approval.
 
