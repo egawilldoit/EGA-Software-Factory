@@ -30,6 +30,13 @@ For each essential criterion report `passed`, `failed`, or `not checked` with co
 - **Performance:** comparable baseline and after measurements in the same environment.
 - **Docs:** links and examples appropriate to the change.
 
+## Performance and heavy workloads
+
+- **Smoke the harness first.** Run the benchmark or test harness on minimal data before full-scale captures. On that fast smoke run, verify the harness JSON/output schema, capture error causes, and confirm plans and diagnostics are not truncated.
+- **Gate repeats on Pair 1.** Run one baseline/candidate pair and stop early if the expected material win or threshold is missed. Never queue long unattended batches (over 10 min) before Pair 1 proves signal.
+- **Match execution boundaries.** Spikes and experiments must use the same transaction, connection and role boundaries as the real harness so measurements reflect actual behavior.
+- **Serialize only truly heavy work.** Keep fast checks (`lint`, `typecheck`, unit tests) unserialized outside exclusive heavy locks, and check queue contention before starting heavy DB, browser or full-build suites.
+
 ## Rules
 
 - Build/CI alone is not represented as proof of user behavior.

@@ -49,6 +49,13 @@ Before editing a recurring failure or an optimization, demonstrate the exact com
 
 Check disk space before adding a worktree, preserve unrelated changes, and serialize heavy builds and Playwright or browser runs. Use a browser for requested or necessary checks. Remove your disposable worktrees after preserving verified evidence and changes.
 
+- Smoke-check a benchmark or test harness on minimal data before full-scale captures.
+- Gate multi-run repeat matrices on Pair 1: stop early if Pair 1 shows no material win, and never queue long unattended batches upfront.
+- Match spike or experiment execution boundaries to the real harness.
+- Keep fast checks (`lint`, `typecheck`, unit tests) out of exclusive heavy locks, and check queue contention before heavy runs.
+
+See [performance and heavy workloads](../../references/verification-and-review.md#performance-and-heavy-workloads) for concrete rules.
+
 ## Rules
 
 - Build/CI alone is not proof of user behavior.
