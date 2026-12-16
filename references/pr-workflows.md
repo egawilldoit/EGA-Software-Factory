@@ -25,6 +25,19 @@ mechanics and the finishing-versus-watching split.
   (GitHub PR / GitLab MR). Open a real PR rather than a draft when review bots
   are expected, and only when filing was authorized.
 
+## CI budget and pre-dispatch
+
+- Verify locally and self-review before marking Ready or spending hosted CI
+  minutes. Keep WIP iterations Draft/local with zero speculative CI loops.
+- Pre-dispatch parity: confirm checked-out branch == PR/MR branch == exact
+  HEAD SHA, run `--dry-run` where the repository provides one, and confirm
+  Ready state when the forge rejects status publication on Draft PRs/MRs.
+- Cap CI retries at the repair budget and stop/report if CI still fails rather
+  than burning minutes.
+- Require exact-head SHA parity on both the CI run and the forge's required
+  status check. Respect repository rules that skip redundant post-merge CI
+  when an unsquashed fast-forward merge lands the exact validated SHA.
+
 ## Babysit PR
 
 - Use the host's supported watcher: `watch_pull_request` in T3 Code, otherwise
