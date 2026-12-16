@@ -28,7 +28,10 @@ For each essential criterion report `passed`, `failed`, or `not checked` with co
 - **APIs:** representative endpoint and failure behavior.
 - **Data/auth:** invariants, permissions, migration behavior in an authorized environment.
 - **Performance:** comparable baseline and after measurements in the same environment.
-- **Docs:** links and examples appropriate to the change.
+- **Docs:** links and examples appropriate to the change. Update affected
+  existing owning docs and prune stale or superseded sections in the same
+  PR/MR rather than adding one-off plan, audit, or ticket-diary files to
+  `docs/`.
 
 ## Performance and heavy workloads
 

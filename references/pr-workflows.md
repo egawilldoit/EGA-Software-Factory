@@ -28,6 +28,13 @@ mechanics and the finishing-versus-watching split.
   only when merge satisfies the full completion boundary. When targeting a
   non-default branch where forge auto-close does not trigger, verify and
   manually close the issue after merge.
+- **Read-back hygiene for external docs/reports:** after publishing or updating
+  external documentation, wikis, knowledge-base pages, or PR/MR bodies, read
+  back the rendered output to catch formatting corruption (such as broken
+  tables or symbols turned into lists) and verify zero local machine paths
+  (`/home/...`, `/Users/...`) or secret values leaked; keep executable coding
+  rules authoritative in the git repository rather than duplicating them in
+  external wikis.
 
 ## CI budget and pre-dispatch
 
