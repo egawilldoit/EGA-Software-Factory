@@ -20,6 +20,7 @@ jobs:
       - run: npm run build
       - run: npm run test:catalog
       - run: npm run test:gate
+      - run: npm run test:worker-selection
       - run: npm run test:package
       - run: npm test --prefix worker
       - run: bash tests/release/health-verification.sh

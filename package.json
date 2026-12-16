@@ -16,6 +16,7 @@
     "build": "node scripts/build-bundle.js && node scripts/build-worker.mjs",
     "test:catalog": "node --test tests/catalog/*.test.js",
     "test:gate": "node --test tests/gate/run-scenarios.js",
+    "test:worker-selection": "node --test tests/worker-selection/run-scenarios.js",
     "test:package": "node tests/installer/run-scenarios.js"
   },
   "engines": {
