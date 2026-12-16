@@ -49,6 +49,7 @@ When implementation is authorized, proceed directly through the ordered slices. 
 - Planning depth follows risk (impact, reversibility, blast radius), not changed-line count.
 - For high-risk work, state invariants and at least one permission, input, partial-failure, and compatibility failure case when relevant.
 - Distinguish static checks from real-behavior checks; static inspection alone is not proof of user behavior.
+- Base plans on verified installed package contracts and pinned runtime/CLI behavior, not memorized APIs; see `../../references/planning.md`.
 - When a domain term changes the data model or expected behavior, check existing usage and record the agreed meaning in the spec or glossary. If an interaction remains hard to judge from a spec, compare small prototypes before committing to a design.
 - For a measurable improvement, define the baseline, target, measurement conditions, and stopping point.
 - Acceptance criteria must be observable and tied to evidence, including negative criteria when risk warrants.

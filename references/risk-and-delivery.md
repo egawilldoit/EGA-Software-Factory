@@ -41,6 +41,7 @@ Later user instructions update earlier user conditions where the change is clear
 - Read repository AGENTS.md for the tier. A strict production repo may require exact-head CI and independent review. A personal fast-ship repo may allow focused local verification and a direct merge. Honor GitHub or GitLab branch protections in either case.
 - Run checks relevant to the change and mandated by the repository. Mark unrelated services `not applicable` and continue. For example, a local Grafana outage is irrelevant to a change outside observability, and an optional preview is irrelevant when the repo permits merge on green MR checks.
 - Use repository standing permission for relevant `.env` files and test credentials during authorized local verification. Load the values into the consuming command and report only variable names or authentication status. Keep secret values out of chat, logs, commits, PRs and summaries.
+- **Exposed-credential reflex:** if a real (non-synthetic) secret, API key or token appears in chat, logs or tracked files, treat it as exposed and flag immediate rotation as `P0`; never echo it in replies, commits, PRs or summaries, and prefer host secret-entry tools or gitignored env files over pasting credentials in chat.
 
 ## Delivery report
 
