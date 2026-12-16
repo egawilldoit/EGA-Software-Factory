@@ -16,6 +16,12 @@ Plan depth follows risk (impact, reversibility, blast radius), not changed-line 
 
 Read-only or investigative requests do not need an implementation plan; state findings and the next decision instead.
 
+## Preflight installed contracts
+
+Before designing or editing against third-party SDKs, frameworks, CLIs, or schemas, inspect the actually installed versions and type/API declarations (lockfile, installed package types/exports), real route/schema definitions, and pinned runtime/package-manager flag behavior.
+
+Never assume memorized SDK options, deprecated config keys, or speculative database/runtime optimizations without checking the installed version and actual runtime behavior first.
+
 ## Plan shape
 
 Every plan includes, in this order:
