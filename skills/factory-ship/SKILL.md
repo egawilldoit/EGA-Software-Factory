@@ -24,6 +24,6 @@ On `go auto`, use the prompt, repository rules and provider default to resolve t
 
 ## Handoff conditions
 
-Resolve recoverable failures inside the authorized scope. Hand off when authorization is revoked, required evidence or a host control remains unavailable, the review or repair budget is exhausted with a material issue, or the PR/MR is closed externally. Reconcile unexpected changes to policy, base or candidate and refresh invalidated evidence before resuming delivery.
+Resolve recoverable failures inside the authorized scope. Hand off when authorization is revoked, required evidence or a host control remains unavailable, the review or repair budget is exhausted with a material issue, or the PR/MR is closed externally. Reconcile unexpected changes to policy, base or candidate and refresh invalidated evidence before resuming delivery. On resume after an interruption or restart, recheck live remote and CI state first and reuse valid green checks on the exact SHA instead of re-dispatching CI.
 
 Use [risk and delivery](../../references/risk-and-delivery.md) for authorization and repo tiers, and [verification and review](../../references/verification-and-review.md) for evidence and findings.
