@@ -24,6 +24,10 @@ mechanics and the finishing-versus-watching split.
   details. Preserve contributor credit. Respect the provider's terminology
   (GitHub PR / GitLab MR). Open a real PR rather than a draft when review bots
   are expected, and only when filing was authorized.
+- Link issues precisely: use `Refs #<id>` for partial slices and `Closes #<id>`
+  only when merge satisfies the full completion boundary. When targeting a
+  non-default branch where forge auto-close does not trigger, verify and
+  manually close the issue after merge.
 
 ## CI budget and pre-dispatch
 
