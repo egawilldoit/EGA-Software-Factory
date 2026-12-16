@@ -61,6 +61,17 @@ When a check fails, diagnose before changing code so the fix targets the cause r
 - **Fix the cause, then prove it narrowly:** keep or add the smallest check that fails before the fix and passes after under the same input and environment. A passing build or static scan alone is not that proof.
 - Record anything still unknown and its readiness impact. Do not turn one reproduced failure into a blanket rule without the recurrence checks in `improvement-and-metrics.md`.
 
+## External diagnostics and telemetry
+
+When local reproduction is insufficient, use live telemetry or diagnostics through the first available read-only path on the host: **MCP server -> local CLI -> local read-only `.env`/API fallback -> mark only the unavailable live signal `BLOCKED` and continue all independent local code, test and reproduction work**. Name the unavailable signal and its readiness impact; do not block unrelated local verification on it.
+
+Read-only telemetry inspection (logs, metrics, traces, dashboards, alert definitions, query plans) may run within authorized debugging scope. Never mutate hosted dashboards, alerts, projects or database schemas through diagnostic tools without explicit authorization.
+
+Decompose before rewriting hot-path code:
+
+- Verify the telemetry classification itself is not masking the true error (for example, generic aborts hiding timeouts, or no-data-as-OK alerts hiding a failing query).
+- Separate queueing, lock/pool waits, query planning and execution before changing hot-path code.
+
 ## Tests as evidence
 
 - A useful test demonstrates observable behavior and would have failed on the original bug; a test that only restates the implementation it calls proves little.
