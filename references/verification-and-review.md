@@ -45,6 +45,12 @@ For each essential criterion report `passed`, `failed`, or `not checked` with co
 - Missing essential evidence affects readiness; do not claim full verification when mandatory evidence is missing.
 - Green checks do not authorize production operations or make deletion reversible.
 
+## Parallel subagents and shared-host isolation
+
+- Keep one writer per file and give parallel subagents disjoint file scopes. Never mutate another agent's checkout, stash or the default branch.
+- Keep parallel children to edits and cheap focused checks. The parent owns integration and consolidated heavy verification (builds, DB, browser suites) unless a subagent is explicitly assigned verification, so children do not thrash shared CPU, database or browser locks.
+- Isolate concurrent work in a dedicated worktree when another task is active in the primary checkout, use ephemeral, non-colliding ports, and stop or clean up only processes and disposable worktrees you started.
+
 ## Failure diagnosis
 
 When a check fails, diagnose before changing code so the fix targets the cause rather than the symptom.
