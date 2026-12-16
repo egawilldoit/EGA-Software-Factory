@@ -64,6 +64,8 @@ See [performance and heavy workloads](../../references/verification-and-review.m
 - After meaningful review fixes, rebase/conflict resolution, or other invalidating changes, repeat affected checks.
 - Same-agent review is not independent; label it `same-agent`.
 - If an essential check is unavailable, mark it `not checked` with exact reason and readiness impact.
+- Verify claims, audits, and reviews against live code, live CI/workflow files, and raw capture/command outputs, never stale docs or another agent's narrative summary alone.
+- Report all tested roles/tiers and failures honestly; never cherry-pick only the best or happy-path cohort.
 - Follow the delivery tier in repository AGENTS.md and the required checks for the current GitHub PR or GitLab MR. Treat optional previews and unrelated services as `not applicable`.
 - Use local `.env` values and test credentials under existing repository permissions. Keep values out of chat, logs, commits, PRs and summaries.
 - Do not claim full verification when mandatory evidence is missing.

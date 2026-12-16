@@ -70,6 +70,13 @@ When a check fails, diagnose before changing code so the fix targets the cause r
 
 **Testing Keep Bar.** Distinguish one-time fix proof from permanent CI tests. A one-time failing-before/passing-after demonstration proves a fix without adding permanent coverage. Any reviewer requesting a new permanent test must name the exact future regression it prevents and why existing types, schemas, lint, and tests would miss it; otherwise decline it as a follow-up nit.
 
+## Ground-truth and harness honesty
+
+- Verify claims against live source code, active workflow definitions, and raw output artifacts, not stale docs or prior narrative summaries.
+- Harness honesty: never swallow stderr or underlying error causes, and never let a verification or benchmark harness report pass when requests fail, time out, or degrade.
+- Independent oracle: prove correctness of rewritten queries or logic against an independent expected-result check, not by reusing the changed code under test.
+- Full-cohort reporting: report outcomes across every tested role, permission tier, dataset size, and failure count; never cherry-pick only the admin or happy-path metric.
+
 ## Completion and blockers
 
 Identify the essential checks for this scope and why they are needed. Separate user/project requirements and checks justified by concrete risks from optional improvements. Do not present every possible coverage gap as a blocker.
