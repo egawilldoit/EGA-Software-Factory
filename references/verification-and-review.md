@@ -62,6 +62,8 @@ When a check fails, diagnose before changing code so the fix targets the cause r
 - Distinguish a proposed or added test from an executed one: run it and record the before/after result when it serves as the regression proof above.
 - Choose checks from the actual risk (the check areas above), not a mandatory unit/integration/E2E stack.
 
+**Testing Keep Bar.** Distinguish one-time fix proof from permanent CI tests. A one-time failing-before/passing-after demonstration proves a fix without adding permanent coverage. Any reviewer requesting a new permanent test must name the exact future regression it prevents and why existing types, schemas, lint, and tests would miss it; otherwise decline it as a follow-up nit.
+
 ## Completion and blockers
 
 Identify the essential checks for this scope and why they are needed. Separate user/project requirements and checks justified by concrete risks from optional improvements. Do not present every possible coverage gap as a blocker.
@@ -74,6 +76,12 @@ If blocked, focus on resolving the blocker through permitted alternatives. Do no
 
 Review separately from verification: requested behavior, omitted requirements, unintended changes, error handling, security, architecture, maintainability, and test coverage. Ground findings in the relevant callers, contracts and failure paths you actually inspected: cite concrete evidence (file, line, command output or observed behavior) and state impact and reachability. Keep the review inside the requested scope; do not expand it on speculative risks without evidence, decline unsupported suggestions with a reason under Bounded review. Report limitations honestly and disclose review independence. Same-agent review is labeled `same-agent` and is not independent.
 
+**Pre-push solo 4-lens self-check.** Before spending an external review or a CI run, run a solo self-check through four lenses—Reuse, Quality, Efficiency, and Root-Cause/Altitude—plus a fail-closed safety and docs check. Resolve concrete findings before requesting external review; label the self-check `same-agent`.
+
+**Two-block review output.** Pin each review to exact `<base-sha>...<head-sha>`. Emit separate `Code Verdict` (`PASS`/`HOLD`) and `Delivery/Merge Readiness` (`READY`/`BLOCKED`) blocks. `Code Verdict` covers code correctness only; missing CI, required approvals, or other external evidence belong in `Delivery/Merge Readiness` and are never disguised as code defects. Any head change invalidates the pinned verdict.
+
+**Honest approval.** Never click a forge "Approve" from the PR/MR author's own account to simulate independent review. Record same-agent review as `same-agent`; when an authorized owner waives independent review, record the explicit owner waiver separately and never present it as independent approval.
+
 ## Bounded review
 
 A final review is one focused reviewer pass, not a standing loop:
@@ -81,6 +89,7 @@ A final review is one focused reviewer pass, not a standing loop:
 - Use **one** independent reviewer when required by the repository or justified by a concrete concern and permitted. Honor `solo` and `no subagents` with a same-agent review. If independent review is essential, report the conflict and its delivery impact. Council, fan-out and extra reviewers need explicit authorization.
 - Honor the exact provider, model and effort the user specifies. Check host availability and use only an explicitly approved fallback on quota or unavailability. When no model is pinned, resolve it from the repository or host. For a stalled hard bug or optimization, use T3 `orchestrator_capabilities` or the active harness's provider discovery to find a different enabled model family within the delegation scope. Carry over the reproduction, baseline and failed approaches.
 - Allow at most **two reviewer runs per task**, including retries. The second run is only for material fixes or unresolved important findings. Changing models or restarting the workflow does not reset this limit. At the limit, stop requesting reviews and report unresolved findings; budget exhaustion is not approval or permission to ignore blockers.
+- Run 2 is delta-only: inspect only the delta since the last reviewed SHA, previously open findings, and regressions introduced by fixes—never restart a fresh whole-repo audit. Once static code review passes and runtime checks are pending, stop static review and run verification.
 - Give the reviewer the goal, relevant invariants, base-to-final diff including uncommitted changes, revision identity, relevant context and verification results. State out-of-scope paths. Keep delegates read-only: no edits, pushes or additional agents. Do not edit files while a reviewer inspects the same checkout.
 - Record each finding with evidence and a stable id, severity (`blocker` / `should` / `nit`), and disposition (`fixed` / `disagree` / `declined` + reason). Verify severity yourself by credible impact, reachability and relevance to the goal, not the label it arrived with. Rarity or a location outside the diff lowers priority only when impact is genuinely small; it does not make a credible data-loss, auth-bypass or broken-caller defect optional. Example: a rare auth bypass reachable through an unusual but supported input stays at least a `should` even with no test for that path. Keep scope control by declining speculative or genuinely low-impact coverage with a written reason.
 - Make the smallest fix for real, in-scope findings; prefer deleting or narrowing code. Verify each fix, rerun affected checks, and re-review the final diff. Disagree or decline with evidence, and list declined nits as follow-ups.

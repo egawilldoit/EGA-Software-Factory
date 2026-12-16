@@ -77,7 +77,9 @@ Once scoped checks and review pass, proceed to the next authorized slice or deli
 
 Separately assess: requested behavior, omitted requirements, unintended changes, error handling, security, architecture, maintainability, and test coverage. Report limitations honestly. Disclose whether the reviewer is independent of the implementer. Green checks do not authorize production operations or make destructive actions reversible.
 
-Bound independent review to one authorized reviewer and at most two runs per task. Use [the delegation rules](../../references/verification-and-review.md#bounded-review) for model choice and escalation. Record findings with severity, evidence and disposition. Verify scoped fixes and stop at optional nits.
+Before spending an external review or CI run, run a pre-push solo self-check through four lenses (Reuse, Quality, Efficiency, Root-Cause/Altitude) plus a fail-closed safety and docs check; label it `same-agent`. Report every review pinned to exact `<base-sha>...<head-sha>` as two blocks: `Code Verdict` (`PASS`/`HOLD`) and separate `Delivery/Merge Readiness` (`READY`/`BLOCKED`), so missing CI or approvals are never disguised as code defects. Never click a forge "Approve" from the PR/MR author's own account to simulate independent review; record an explicit owner waiver separately when authorized. See [separate review](../../references/verification-and-review.md#separate-review) and [tests as evidence](../../references/verification-and-review.md#tests-as-evidence).
+
+Bound independent review to one authorized reviewer and at most two runs per task. On run 2, re-review only the delta since the last reviewed SHA, open findings, and regressions from fixes—never restart a whole-repo audit. Once static code review passes and runtime checks are pending, stop static review and run verification. Use [the bounded review rules](../../references/verification-and-review.md#bounded-review) for model choice and escalation. Record findings with severity, evidence and disposition. Verify scoped fixes and stop at optional nits.
 
 ## Scenario verification (T06)
 
