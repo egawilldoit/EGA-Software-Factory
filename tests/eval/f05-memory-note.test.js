@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { writeMemoryNote, readMemoryNote } = require('../../lib/memory-note');
+const { writeMemoryNote, readMemoryNote, resolveNotePath } = require('../../lib/memory-note');
 
 function makeTempVault(prefix) {
   return fs.mkdtempSync(path.join(os.tmpdir(), prefix));
@@ -91,7 +91,7 @@ test('F05 preserves manual edits and rejects unowned file collisions, traversal,
   assert.match(fs.readFileSync(created.path, 'utf8'), /User manual note/);
 
   // Unowned file collision
-  const unownedPath = path.join(vault, 'proj--unowned.md');
+  const { targetPath: unownedPath } = resolveNotePath(vault, 'proj', 'unowned');
   fs.writeFileSync(unownedPath, '# My private note\n', 'utf8');
   assert.throws(() => writeMemoryNote({
     enabled: true,
