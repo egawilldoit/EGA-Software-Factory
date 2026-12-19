@@ -81,7 +81,7 @@ async function mockCatalog(t, pageFor) {
 
 test('the Factory routing table matches the core pointers doctor checks', async () => {
   const body = await readFile(resolve(__dirname, '../../skills/factory/SKILL.md'), 'utf8');
-  const rows = body.split('\n').filter(line => line.startsWith('|') && line.endsWith('` |'));
+  const rows = body.split(/\r?\n/).filter(line => line.startsWith('|') && line.endsWith('` |'));
   const names = rows.flatMap(row => [...row.matchAll(/`([a-z-]+)`/g)].map(match => match[1]));
   assert.deepEqual(names, EGA_PLUGIN_CORE_SKILLS);
   assert.equal(new Set(names).size, names.length);
