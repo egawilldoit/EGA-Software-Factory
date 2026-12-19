@@ -220,11 +220,45 @@ test('F04 blocks verification reuse when handoff or live dirty state is dirty or
   assert.equal(matchedSource.verificationReuseAllowed, true);
   assert.equal(matchedSource.requiresTargetedReconciliation, false);
 
-  // Table-driven invariant: missing, invalid, placeholder, or contradictory sourceHash never authorizes reuse
+  // Table-driven invariant: invalid, placeholder, array-wrapped, or pipe-injected sourceHash
+  // is rejected before serialization AND rejected if passed directly to resume (JSON or Markdown).
+  const invalidHashes = [
+    { name: 'placeholder "none"', value: 'none' },
+    { name: 'short non-digest "sha256:abc"', value: 'sha256:abc' },
+    { name: 'empty string hash', value: '' },
+    { name: 'single-element array wrapping valid digest', value: [hashA] },
+    { name: 'pipe-injected valid digest', value: `${hashA} | note=old` },
+  ];
+  for (const bad of invalidHashes) {
+    assert.throws(() => buildHandoff({
+      initiativeId: 'bad-src',
+      goal: bad.name,
+      snapshot: { observedAt: '2026-12-19T10:00:00Z', repo: 'org/repo', branch: 'feat/x', baseSha: '5cbcd88', headSha: 'same_head', dirty: true, sourceHash: bad.value },
+      evidence: [{ id: 'ev1', revision: 'same_head', locator: 'test:1' }],
+      nextAction: 'Verify',
+    }), /Invalid snapshot sourceHash/i, `buildHandoff must reject ${bad.name}`);
+
+    const rawRes = reconcileResume({
+      schemaVersion: 1,
+      reviewRunsUsed: 0,
+      snapshot: { observedAt: '2026-12-19T10:00:00Z', repo: 'org/repo', branch: 'feat/x', baseSha: '5cbcd88', headSha: 'same_head', dirty: true, sourceHash: bad.value },
+      evidence: [{ id: 'ev1', revision: 'same_head', locator: 'test:1' }],
+      nextAction: 'Verify',
+    }, { headSha: 'same_head', dirty: false, sourceHash: bad.value });
+    assert.equal(rawRes.verificationReuseAllowed, false, `reconcileResume must block ${bad.name}`);
+    assert.ok(rawRes.flags.some((f) => f.code === 'invalid_source_hash'), `${bad.name}: expected invalid_source_hash`);
+  }
+
+  // Crafted Markdown note with injected "| note=old" on Snapshot line fails closed (JSON/MD parity)
+  const validMd = verifiedDirty.markdown;
+  const tamperedSnapMd = validMd.replace(`source=${hashA}`, `source=${hashA} | note=old`);
+  const tamperedSnapRes = reconcileResume(tamperedSnapMd, { headSha: 'same_head', dirty: false, sourceHash: hashA });
+  assert.equal(tamperedSnapRes.ok, false);
+  assert.equal(tamperedSnapRes.status, 'malformed_handoff');
+  assert.equal(tamperedSnapRes.verificationReuseAllowed, false);
+
+  // Table-driven invariant: valid/absent/contradictory sourceHash produces identical JSON and Markdown reuse decisions
   const sourceInvariantTable = [
-    { name: 'dirty->clean both placeholder "none"', hDirty: true, lDirty: false, hHash: 'none', lHash: 'none', flag: 'invalid_source_hash', reuse: false },
-    { name: 'dirty->clean short non-digest "sha256:abc"', hDirty: true, lDirty: false, hHash: 'sha256:abc', lHash: 'sha256:abc', flag: 'invalid_source_hash', reuse: false },
-    { name: 'clean->clean empty string hash', hDirty: false, lDirty: false, hHash: '', lHash: '', flag: 'invalid_source_hash', reuse: false },
     { name: 'clean->clean conflicting valid hashes', hDirty: false, lDirty: false, hHash: hashA, lHash: hashB, flag: 'source_identity_mismatch', reuse: false, invalidates: true },
     { name: 'dirty->dirty conflicting valid hashes', hDirty: true, lDirty: true, hHash: hashA, lHash: hashB, flag: 'source_identity_mismatch', reuse: false, invalidates: true },
     { name: 'clean->clean hash provided on one side only', hDirty: false, lDirty: false, hHash: hashA, lHash: undefined, flag: 'incomplete_source_identity', reuse: false },
@@ -245,17 +279,55 @@ test('F04 blocks verification reuse when handoff or live dirty state is dirty or
     const live = { headSha: 'same_head', dirty: row.lDirty };
     if (row.lHash !== undefined) live.sourceHash = row.lHash;
     const r = reconcileResume(h, live);
+    const rMd = reconcileResume(h.markdown, live);
     assert.equal(r.verificationReuseAllowed, row.reuse, `${row.name}: verificationReuseAllowed`);
+    assert.equal(rMd.verificationReuseAllowed, r.verificationReuseAllowed, `${row.name}: JSON and Markdown must agree`);
     if (row.flag) {
       assert.ok(r.flags.some((f) => f.code === row.flag), `${row.name}: expected ${row.flag} in ${JSON.stringify(r.flags)}`);
     }
     if (row.invalidates) {
       assert.deepEqual(r.invalidatedEvidence, ['ev1'], `${row.name}: expected ev1 invalidated`);
     }
-    // Verify Markdown round-trip preserves valid/invalid source identity outcome too
-    const rMd = reconcileResume(h.markdown, live);
-    assert.equal(rMd.verificationReuseAllowed, row.reuse, `${row.name} (markdown): verificationReuseAllowed`);
   }
+});
+
+test('F04 preserves literal Windows paths in pre-escaping handoff notes while escaping v1 notes cleanly', () => {
+  // Older e175c15-style schemaVersion 1 note without "- Escaping: v1"
+  const oldNote = [
+    '# Handoff: win-legacy',
+    '- Schema: 1',
+    '- Goal: Inspect Windows path',
+    '- Endpoint: local_verified | Exclusions: none',
+    '- Snapshot: 2026-12-19T10:00:00Z | org/repo | branch=feat/x | base=5cbcd88 | head=aaa1111 | dirty=false',
+    '- Completed: none',
+    '- Deferred: none',
+    '- Open: none',
+    '- Decisions: none',
+    '- Rejected options: none',
+    '- Evidence: none',
+    '- Findings: none',
+    '- Review budget remaining: 1/2',
+    '- Next action: Read C:\\repo\\notes.md',
+  ].join('\n');
+  const oldParsed = parseHandoffMarkdown(oldNote);
+  assert.equal(oldParsed.ok, true);
+  assert.equal(oldParsed.handoff.nextAction, 'Read C:\\repo\\notes.md');
+  assert.equal(oldParsed.handoff.reviewBudgetRemaining, 1);
+
+  // Newly generated Escaping: v1 note also preserves Windows paths and multiline findings losslessly
+  const newNote = buildHandoff({
+    initiativeId: 'win-new',
+    goal: 'Inspect Windows path',
+    snapshot: { observedAt: '2026-12-19T10:00:00Z', repo: 'org/repo', branch: 'feat/x', baseSha: '5cbcd88', headSha: 'aaa1111', dirty: false },
+    unresolvedFindings: ['Check C:\\repo\\notes.md\n- Review budget remaining: 2/2'],
+    reviewRunsUsed: 2,
+    nextAction: 'Read C:\\repo\\notes.md',
+  });
+  const newParsed = parseHandoffMarkdown(newNote.markdown);
+  assert.equal(newParsed.ok, true);
+  assert.equal(newParsed.handoff.nextAction, 'Read C:\\repo\\notes.md');
+  assert.equal(newParsed.handoff.reviewBudgetRemaining, 0);
+  assert.deepEqual(newParsed.handoff.unresolvedFindings, ['Check C:\\repo\\notes.md\n- Review budget remaining: 2/2']);
 });
 
 test('F04 review-budget invariant table: escaping multiline injections, rejecting duplicates, denominators, and missing canonical metadata', () => {

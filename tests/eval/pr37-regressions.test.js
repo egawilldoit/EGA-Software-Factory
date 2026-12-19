@@ -131,6 +131,18 @@ test('PR37-P1/P2-03 eval fails closed across missing manifest, missing pairs, OS
       candCommit: 'none',
       expectedError: 'missing_expected_candidate_guidance',
     },
+    {
+      name: 'null all-zero 40-char Git object ID',
+      baseCommit: '5cbcd889bc45afd205c3da7e07a650bd06baf5f7',
+      candCommit: '0'.repeat(40),
+      expectedError: 'missing_expected_candidate_guidance',
+    },
+    {
+      name: 'null all-zero short commit',
+      baseCommit: '5cbcd889bc45afd205c3da7e07a650bd06baf5f7',
+      candCommit: '0000000',
+      expectedError: 'missing_expected_candidate_guidance',
+    },
   ];
   for (const row of commitInvariantTable) {
     const bObs = ALL_CASES.map((c) => makePassingObs(c, { guidanceIdentity: { version: '2.3.0', commit: row.baseCommit, channel: 'npm' } }));
@@ -149,6 +161,20 @@ test('PR37-P1/P2-03 eval fails closed across missing manifest, missing pairs, OS
       `${row.name}: expected ${row.expectedError} in ${JSON.stringify(res.holdReasons)}`
     );
   }
+
+  // Real Git commit verification rejects unresolvable candidate commits
+  const realBase = ALL_CASES.map((c) => makePassingObs(c));
+  const fakeCand = ALL_CASES.map((c) => makePassingObs(c, { guidanceIdentity: { version: '3.0.0', commit: 'deadbeefdeadbeefdeadbeefdeadbeefdeadbeef', channel: 'npm' } }));
+  const unresolvable = compareBaselineVsCandidate(realBase, fakeCand, {
+    manifest: {
+      ...DEFAULT_RELEASE_MANIFEST,
+      expectedCandidateGuidance: { version: '3.0.0', commit: 'deadbeefdeadbeefdeadbeefdeadbeefdeadbeef' },
+    },
+    verifyGitCommits: true,
+    repoRoot: path.resolve(__dirname, '../..'),
+  });
+  assert.equal(unresolvable.decision, 'hold');
+  assert.ok(unresolvable.holdReasons.some((h) => h.regressions.includes('unresolvable_expected_candidate_commit')));
 
   // Disabling real-agent or activation requirements via manifest is rejected in release mode
   const synthAllBase = ALL_CASES.map((c) => makePassingObs(c, { evidenceCategory: 'synthetic_fixture' }));
