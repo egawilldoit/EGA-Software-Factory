@@ -127,6 +127,10 @@ blocker before proceeding.
   credentials or context identify another, resolve the scope before external
   writes.
 
+## Read-only GitLab MR observation (F11)
+
+For GitLab repositories, use `factory observe gitlab --project <namespace/project> --iid <number> [--host <trusted-host>] [--json]` to collect read-only MR evidence (target/source branch, HEAD SHA, draft/conflict state, approvals, and current pipeline). The observer uses `GET` requests only, never forwards credentials across hosts, invalidates the snapshot if HEAD moves during collection, and reports field-specific unknowns for missing rights, partial pagination, unsupported approval tiers, timeouts, or stale pipelines. It never approves, merges, pushes, or overrides policy; GitHub delivery gates remain independent.
+
 Scenario coverage for these behaviors is in
 `../docs/authorization-and-completion-scenarios.md`; runtime acceptance status
 is in `../docs/v4-acceptance-status.md`.

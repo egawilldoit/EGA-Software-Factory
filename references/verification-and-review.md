@@ -139,3 +139,9 @@ Agent-behavior scenarios for completion, blockers and scope are in
 - Test a previously passing check invalidated by a later edit; revert and confirm it passes again.
 - Test an unavailable browser case: mark `not checked`, do not substitute a static scan.
 - Inspect actual outputs, not only the agent's narrative.
+
+## Bounded failure summaries & optional edit hook (F10 / F12)
+
+- **Bounded failure summaries:** Pipe noisy command output through `factory summarize --exit-code <n> [--evidence <ref>] [--json]` to bound memory, redact secrets, locate the first causal diagnostic and affected path, and preserve the exact original exit status without saving stdin or executing untrusted text.
+- **Standalone changed-file check:** Run `factory check-file <path> [--json]` on any in-root file to verify no trailing whitespace or unresolved conflict markers (silent on success; rejects out-of-root paths and symlinks).
+- **Optional PostToolUse edit hook:** Disabled by default on installation (`factory install` installs no global hooks). Opt in per host by invoking `factory hook post-edit --enable-hook` (or setting `EGA_FACTORY_HOOK_ENABLED=1`) on `PostToolUse` `file.modify` events; unrelated hooks are preserved and hosted MCP remains retrieval-only. Disable or roll back by removing the host hook entry or unsetting `EGA_FACTORY_HOOK_ENABLED`.

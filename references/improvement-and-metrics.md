@@ -81,3 +81,8 @@ Outcome summaries are opt-in per task or once per project, local, and versioned 
 - Missing duration or cost is `null`/`unknown`, never 0 and never a fabricated estimate. Do not infer dollar costs from subscription usage.
 - Do not claim or build cross-machine synchronization in v1; no aggregation is meaningful without denominators and collection coverage.
 - "No improvement justified" is a valid result, as is a summary whose `lesson` says so.
+
+## Evidence-backed rubrics & recurrence proposals (F13 / F14)
+
+- **Separate rubrics:** Score selected records separately for efficiency and test quality (`pass`, `concern`, `fail`, `not_applicable`, `insufficient_evidence`). Keep targeted failures separate from sampled ordinary outcomes, preserve human disagreements without forcing consensus, and account for any optional model-scorer token overhead.
+- **Reversible proposals:** Group independent tasks by supported root cause and revision (deduplicating repeated logs of one run and excluding user preferences). Prefer deterministic repairs (test, lint, type, script, environment) over longer prompts. Every proposal includes observed problem, supporting evidence, alternative explanations, proposed intervention, affected layer, owner role, baseline, expected measurable improvement, held-out counterexample, regression protection, and rollback trigger — and is never auto-applied.
