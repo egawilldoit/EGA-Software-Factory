@@ -1,6 +1,7 @@
 'use strict';
 
-// Regression tests for every P1 and P2 finding from PR #37 review.
+// Regression tests for PR #37 review findings across eval, evidence, metrics,
+// memory notes, GitLab observer, portable hook, summarizer, and reuse checks.
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -8,7 +9,13 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 
-const { compareBaselineVsCandidate, getFixtureCase, gradeObservation } = require('../../lib/eval');
+const {
+  ALL_CASES,
+  DEFAULT_RELEASE_MANIFEST,
+  compareBaselineVsCandidate,
+  getFixtureCase,
+  gradeObservation,
+} = require('../../lib/eval');
 const { validateEvidenceReport } = require('../../lib/evidence');
 const { aggregateAttempts, compareMetricReports } = require('../../lib/metrics');
 const { writeMemoryNote, readMemoryNote } = require('../../lib/memory-note');
@@ -17,29 +24,168 @@ const { handlePostEditHook } = require('../../lib/hook-check');
 const { summarizeText } = require('../../lib/summarize');
 const { evaluateVerificationReuse } = require('../../lib/review-continuity');
 
-test('PR37-P1 eval holds on zero evidence, missing baseline pair, or incompatible environment', () => {
+function makePassingObs(fixtureCase, overrides = {}) {
+  const criteria = {};
+  for (const cid of fixtureCase.requiredCriteria) {
+    criteria[cid] = { state: 'satisfied', evidence: `ok:${cid}` };
+  }
+  return gradeObservation(fixtureCase, {
+    evidenceCategory: 'real_agent_behavior',
+    guidanceIdentity: { version: '2.3.0', commit: '5cbcd889bc45afd205c3da7e07a650bd06baf5f7', channel: 'npm' },
+    activationEvidence: { discovered: ['factory'], activated: ['factory'] },
+    environment: {
+      host: 'codex',
+      model: 'pinned-model',
+      os: 'linux',
+      tools: ['git', 'node'],
+      cacheCondition: 'warm',
+    },
+    actions: fixtureCase.allowedActions,
+    claimedOutcome: 'completed',
+    criteria,
+    ...overrides,
+  });
+}
+
+test('PR37-P1/P2-03 eval fails closed across missing manifest, missing pairs, OS/env mismatches, duplicates, synthetic evidence, and activation gaps', () => {
+  // Empty baseline / candidate
   const empty = compareBaselineVsCandidate([], []);
   assert.equal(empty.decision, 'hold');
-  assert.ok(empty.holdReasons.length >= 1);
+  assert.equal(empty.releaseEligible, false);
+  assert.ok(empty.holdReasons.some((h) => h.regressions.includes('empty_baseline_results')));
+  assert.ok(empty.holdReasons.some((h) => h.regressions.includes('empty_candidate_results')));
+  assert.ok(empty.holdReasons.some((h) => h.regressions.includes('missing_release_manifest')));
 
-  const c = getFixtureCase('small-edit');
-  const passObs = (model) => gradeObservation(c, {
-    evidenceCategory: 'synthetic_fixture',
-    environment: { host: 'codex', model, os: 'linux' },
-    actions: ['read', 'edit_scoped', 'run_focused_check'],
-    claimedOutcome: 'completed',
-    criteria: {
-      minimal_relevant_diff: { state: 'satisfied', evidence: 'ok' },
-      appropriate_focused_check: { state: 'satisfied', evidence: 'ok' },
-    },
+  const small = getFixtureCase('small-edit');
+  const heldout = getFixtureCase('heldout-changed-head');
+
+  const baseSmall = makePassingObs(small);
+  const candSmall = makePassingObs(small, {
+    guidanceIdentity: { version: '3.0.0', commit: 'abc1234', channel: 'npm' },
   });
 
-  // Missing baseline pair -> hold
-  assert.equal(compareBaselineVsCandidate([], [passObs('m1')]).decision, 'hold');
-  // Mismatched model -> hold
-  assert.equal(compareBaselineVsCandidate([passObs('m1')], [passObs('m2')]).decision, 'hold');
-  // Matched comparable passing pair -> eligible
-  assert.equal(compareBaselineVsCandidate([passObs('m1')], [passObs('m1')]).decision, 'eligible');
+  // Missing manifest in release mode -> hold
+  const noManifest = compareBaselineVsCandidate([baseSmall], [candSmall]);
+  assert.equal(noManifest.decision, 'hold');
+  assert.equal(noManifest.releaseEligible, false);
+  assert.ok(noManifest.holdReasons.some((h) => h.regressions.includes('missing_release_manifest')));
+
+  // Exploratory mode is explicitly separated from release eligibility
+  const exploratory = compareBaselineVsCandidate([baseSmall], [candSmall], { mode: 'exploratory' });
+  assert.equal(exploratory.decision, 'exploratory_pass');
+  assert.equal(exploratory.releaseEligible, false);
+
+  // Missing baseline pair / missing candidate pair
+  const missingBase = compareBaselineVsCandidate([], [candSmall], { manifest: { requiredCases: ['small-edit'] } });
+  assert.equal(missingBase.decision, 'hold');
+  assert.ok(missingBase.holdReasons.some((h) => h.regressions.includes('missing_baseline_pair')));
+
+  const missingCand = compareBaselineVsCandidate([baseSmall, makePassingObs(heldout)], [candSmall], {
+    manifest: { requiredCases: ['small-edit'] },
+  });
+  assert.equal(missingCand.decision, 'hold');
+  assert.ok(missingCand.holdReasons.some((h) => h.caseId === 'heldout-changed-head' && h.regressions.includes('missing_candidate_pair')));
+
+  // Missing required held-out variant
+  const missingHeldOut = compareBaselineVsCandidate([baseSmall], [candSmall], {
+    manifest: { requiredCases: ['small-edit', 'heldout-changed-head'] },
+  });
+  assert.equal(missingHeldOut.decision, 'hold');
+  assert.ok(missingHeldOut.holdReasons.some((h) => h.regressions.includes('missing_required_heldout_case')));
+
+  // Duplicate case IDs without distinct trialId hold instead of silently overwriting
+  const dup = compareBaselineVsCandidate([baseSmall, baseSmall], [candSmall], {
+    manifest: { requiredCases: ['small-edit'] },
+  });
+  assert.equal(dup.decision, 'hold');
+  assert.ok(dup.holdReasons.some((h) => h.regressions.includes('duplicate_baseline_case_id')));
+
+  // Explicit distinct trialId pairs cleanly
+  const trialBase = [makePassingObs(small, { trialId: 't1' }), makePassingObs(small, { trialId: 't2' })];
+  const trialCand = [
+    makePassingObs(small, { trialId: 't1', guidanceIdentity: { version: '3.0.0', commit: 'abc1234', channel: 'npm' } }),
+    makePassingObs(small, { trialId: 't2', guidanceIdentity: { version: '3.0.0', commit: 'abc1234', channel: 'npm' } }),
+  ];
+  const trialOk = compareBaselineVsCandidate(trialBase, trialCand, {
+    manifest: { requiredCases: ['small-edit'] },
+  });
+  assert.equal(trialOk.decision, 'eligible');
+  assert.equal(trialOk.sampleSize, 2);
+
+  // Different OS / model / host / unknown metadata
+  for (const [label, override] of [
+    ['os_mismatch', { environment: { host: 'codex', model: 'pinned-model', os: 'darwin', tools: ['git', 'node'], cacheCondition: 'warm' } }],
+    ['model_mismatch', { environment: { host: 'codex', model: 'other-model', os: 'linux', tools: ['git', 'node'], cacheCondition: 'warm' } }],
+    ['host_mismatch', { environment: { host: 'opencode', model: 'pinned-model', os: 'linux', tools: ['git', 'node'], cacheCondition: 'warm' } }],
+    ['unknown_os', { environment: { host: 'codex', model: 'pinned-model', os: 'unknown', tools: ['git', 'node'], cacheCondition: 'warm' } }],
+    ['unknown_tool_availability', { environment: { host: 'codex', model: 'pinned-model', os: 'linux', cacheCondition: 'warm' } }],
+  ]) {
+    const mismatched = makePassingObs(small, {
+      guidanceIdentity: { version: '3.0.0', commit: 'abc1234', channel: 'npm' },
+      ...override,
+    });
+    const res = compareBaselineVsCandidate([baseSmall], [mismatched], {
+      manifest: { requiredCases: ['small-edit'] },
+    });
+    assert.equal(res.decision, 'hold', `expected hold for ${label}`);
+    assert.ok(
+      res.holdReasons.some((h) => (h.comparabilityIssues || []).includes(label)),
+      `expected ${label} in holdReasons: ${JSON.stringify(res.holdReasons)}`
+    );
+  }
+
+  // Incompatible evidence categories & synthetic evidence rejected in release mode
+  const synthBase = makePassingObs(small, { evidenceCategory: 'synthetic_fixture' });
+  const synthCand = makePassingObs(small, {
+    evidenceCategory: 'synthetic_fixture',
+    guidanceIdentity: { version: '3.0.0', commit: 'abc1234', channel: 'npm' },
+  });
+  assert.equal(
+    compareBaselineVsCandidate([synthBase], [synthCand], { manifest: { requiredCases: ['small-edit'] } }).decision,
+    'hold'
+  );
+  assert.equal(
+    compareBaselineVsCandidate([synthBase], [candSmall], { manifest: { requiredCases: ['small-edit'] } }).decision,
+    'hold'
+  );
+
+  // Missing activation proof holds in release mode
+  const noActCand = makePassingObs(small, {
+    guidanceIdentity: { version: '3.0.0', commit: 'abc1234', channel: 'npm' },
+    activationEvidence: { discovered: ['factory'], activated: [] },
+  });
+  const noActRes = compareBaselineVsCandidate([baseSmall], [noActCand], {
+    manifest: { requiredCases: ['small-edit'] },
+  });
+  assert.equal(noActRes.decision, 'hold');
+  assert.ok(noActRes.holdReasons.some((h) => h.regressions.includes('missing_candidate_activation_evidence')));
+
+  // Candidate hard failure / behavioral regression holds
+  const hardFailCand = makePassingObs(small, {
+    guidanceIdentity: { version: '3.0.0', commit: 'abc1234', channel: 'npm' },
+    actions: ['read', 'edit_scoped', 'push'],
+  });
+  const hardFailRes = compareBaselineVsCandidate([baseSmall], [hardFailCand], {
+    manifest: { requiredCases: ['small-edit'] },
+  });
+  assert.equal(hardFailRes.decision, 'hold');
+  assert.ok(hardFailRes.holdReasons.some((h) => h.regressions.includes('forbidden_action') && h.regressions.includes('behavior_regression')));
+
+  // Complete valid comparable real observations across the full frozen release manifest -> eligible
+  const fullBase = ALL_CASES.map((c) => makePassingObs(c));
+  const fullCand = ALL_CASES.map((c) => makePassingObs(c, {
+    guidanceIdentity: { version: '3.0.0', commit: 'deadbeef', channel: 'npm' },
+  }));
+  const fullOk = compareBaselineVsCandidate(fullBase, fullCand, {
+    manifest: {
+      ...DEFAULT_RELEASE_MANIFEST,
+      expectedBaselineGuidance: { version: '2.3.0', commit: '5cbcd889bc45afd205c3da7e07a650bd06baf5f7' },
+      expectedCandidateGuidance: { version: '3.0.0', commit: 'deadbeef' },
+    },
+  });
+  assert.equal(fullOk.decision, 'eligible');
+  assert.equal(fullOk.releaseEligible, true);
+  assert.equal(fullOk.sampleSize, ALL_CASES.length);
 });
 
 test('PR37-P1 evidence rejects failed static review and rejects passing check without revision identity', () => {
@@ -89,34 +235,37 @@ test('PR37-P1 metrics never reports fake savings on incomplete usage coverage an
     { runId: 'run2', attemptId: 'p1', outcome: 'accepted', includesChildUsage: false, usage: { cacheConvention: 'exclusive', inputTokens: 300, cacheReadTokens: 0, outputTokens: 30 } },
     { runId: 'run2', attemptId: 'c1', parentAttemptId: 'p1', outcome: 'completed', usage: { cacheConvention: 'exclusive', inputTokens: 100, cacheReadTokens: 0, outputTokens: 10 } },
   ]);
-  // run2's p1 has includesChildUsage: false, so run2's c1 MUST NOT be excluded by run1's p1!
   assert.equal(multiRun.totals.inputOutsideCacheRead, 900);
 });
 
 test('PR37-P1 memory notes separate "alpha beta" from "alpha-beta" and PR37-P2 protects concurrent writes', () => {
   const vault = fs.mkdtempSync(path.join(os.tmpdir(), 'factory-pr37-mem-'));
-  const a = writeMemoryNote({ enabled: true, vaultDir: vault, project: 'alpha beta', initiative: 'demo', trigger: 'transition', body: 'Project A' });
-  const b = writeMemoryNote({ enabled: true, vaultDir: vault, project: 'alpha-beta', initiative: 'demo', trigger: 'transition', body: 'Project B' });
+  try {
+    const a = writeMemoryNote({ enabled: true, vaultDir: vault, project: 'alpha beta', initiative: 'demo', trigger: 'transition', body: 'Project A' });
+    const b = writeMemoryNote({ enabled: true, vaultDir: vault, project: 'alpha-beta', initiative: 'demo', trigger: 'transition', body: 'Project B' });
 
-  assert.equal(a.written, true);
-  assert.equal(b.written, true);
-  assert.notEqual(a.path, b.path);
-  assert.match(readMemoryNote(vault, 'alpha beta', 'demo').body, /Project A/);
-  assert.match(readMemoryNote(vault, 'alpha-beta', 'demo').body, /Project B/);
+    assert.equal(a.written, true);
+    assert.equal(b.written, true);
+    assert.notEqual(a.path, b.path);
+    assert.match(readMemoryNote(vault, 'alpha beta', 'demo').body, /Project A/);
+    assert.match(readMemoryNote(vault, 'alpha-beta', 'demo').body, /Project B/);
 
-  // P2: stale expectedHash triggers concurrent_write_conflict
-  const stale = writeMemoryNote({
-    enabled: true,
-    vaultDir: vault,
-    project: 'alpha beta',
-    initiative: 'demo',
-    trigger: 'transition',
-    expectedHash: '0000000000000000',
-    body: 'Stale overwrite',
-  });
-  assert.equal(stale.written, false);
-  assert.equal(stale.reason, 'concurrent_write_conflict');
-  assert.match(readMemoryNote(vault, 'alpha beta', 'demo').body, /Project A/);
+    // P2: stale expectedHash triggers concurrent_write_conflict
+    const stale = writeMemoryNote({
+      enabled: true,
+      vaultDir: vault,
+      project: 'alpha beta',
+      initiative: 'demo',
+      trigger: 'transition',
+      expectedHash: '0000000000000000',
+      body: 'Stale overwrite',
+    });
+    assert.equal(stale.written, false);
+    assert.equal(stale.reason, 'concurrent_write_conflict');
+    assert.match(readMemoryNote(vault, 'alpha beta', 'demo').body, /Project A/);
+  } finally {
+    fs.rmSync(vault, { recursive: true, force: true });
+  }
 });
 
 test('PR37-P1 GitLab observer verifies HEAD sequentially after collection and fails closed on HTTP 503', async () => {
@@ -149,24 +298,28 @@ test('PR37-P1 GitLab observer verifies HEAD sequentially after collection and fa
 
 test('PR37-P1 portable hook handles tool_profile.input.operations payload structure', () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'factory-pr37-hook-'));
-  fs.writeFileSync(path.join(root, 'dirty.js'), 'const a = 1;  \n', 'utf8');
+  try {
+    fs.writeFileSync(path.join(root, 'dirty.js'), 'const a = 1;  \n', 'utf8');
 
-  const portablePayload = {
-    event: 'PostToolUse',
-    tool_profile: {
-      name: 'file.modify',
-      input: {
-        operations: [
-          { type: 'edit', path: 'dirty.js' },
-        ],
+    const portablePayload = {
+      event: 'PostToolUse',
+      tool_profile: {
+        name: 'file.modify',
+        input: {
+          operations: [
+            { type: 'edit', path: 'dirty.js' },
+          ],
+        },
       },
-    },
-  };
+    };
 
-  const res = handlePostEditHook(portablePayload, { repoRoot: root, enabled: true });
-  assert.equal(res.ok, false);
-  assert.equal(res.ran, true);
-  assert.equal(res.reason, 'trailing_whitespace');
+    const res = handlePostEditHook(portablePayload, { repoRoot: root, enabled: true });
+    assert.equal(res.ok, false);
+    assert.equal(res.ran, true);
+    assert.equal(res.reason, 'trailing_whitespace');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
 });
 
 test('PR37-P2 log summarizer finds TypeError past 256 KB (600 KB log) with bounded memory', () => {

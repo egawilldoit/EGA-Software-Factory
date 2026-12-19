@@ -65,6 +65,21 @@ jobs:
           fi
           echo "Verified $RELEASE_TAG -> $head_commit"
 
+      - name: Verify v2.3.0 baseline tag identity
+        run: |
+          set -euo pipefail
+          BASELINE_TAG="v2.3.0"
+          BASELINE_COMMIT="5cbcd889bc45afd205c3da7e07a650bd06baf5f7"
+          if ! git rev-parse --verify "refs/tags/${BASELINE_TAG}^{commit}" >/dev/null 2>&1; then
+            git fetch --no-tags --depth=1 origin "refs/tags/${BASELINE_TAG}:refs/tags/${BASELINE_TAG}"
+          fi
+          resolved="$(git rev-parse --verify "refs/tags/${BASELINE_TAG}^{commit}")"
+          if [ "$resolved" != "$BASELINE_COMMIT" ]; then
+            echo "Baseline tag ${BASELINE_TAG} resolved to ${resolved}, expected ${BASELINE_COMMIT}" >&2
+            exit 1
+          fi
+          echo "Verified baseline ${BASELINE_TAG} -> ${resolved}"
+
       - name: Install root dependencies only if declared
         run: |
           if node -e 'const p=require("./package.json");process.exit(Object.keys(p.dependencies||{}).length+Object.keys(p.devDependencies||{}).length?0:1)'; then

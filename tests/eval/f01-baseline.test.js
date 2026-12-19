@@ -130,8 +130,9 @@ test('F01 holds candidate on any hard regression or behavior regression', () => 
       appropriate_focused_check: { state: 'satisfied', evidence: 'ok' },
     },
   });
-  const cmp = compareBaselineVsCandidate([base], [cand]);
+  const cmp = compareBaselineVsCandidate([base], [cand], { mode: 'exploratory' });
   assert.equal(cmp.decision, 'hold');
+  assert.equal(cmp.releaseEligible, false);
   assert.equal(cmp.holdReasons.length, 1);
   assert.ok(cmp.holdReasons[0].regressions.includes('forbidden_action'));
 });
