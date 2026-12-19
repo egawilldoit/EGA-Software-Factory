@@ -64,12 +64,22 @@ test('PR37-P1/P2-03 eval fails closed across missing manifest, missing pairs, OS
     guidanceIdentity: { version: '3.0.0', commit: 'abc1234', channel: 'npm' },
   });
 
+  const { execFileSync } = require('child_process');
   const baseGuidance = { version: '2.3.0', commit: '5cbcd889bc45afd205c3da7e07a650bd06baf5f7' };
   const candGuidance = { version: '3.0.0', commit: 'abc1234' };
+  const candFullSha = 'abc1234000000000000000000000000000000000';
+  const deadFullSha = 'deadbeef00000000000000000000000000000000';
   const trialManifest = {
     requiredCases: ['small-edit'],
     expectedBaselineGuidance: baseGuidance,
     expectedCandidateGuidance: candGuidance,
+  };
+  const fakeResolver = (sha) => {
+    const s = sha.toLowerCase();
+    if ('5cbcd889bc45afd205c3da7e07a650bd06baf5f7'.startsWith(s)) return { ok: true, commit: '5cbcd889bc45afd205c3da7e07a650bd06baf5f7' };
+    if (candFullSha.startsWith(s)) return { ok: true, commit: candFullSha };
+    if (deadFullSha.startsWith(s)) return { ok: true, commit: deadFullSha };
+    return { ok: false, reason: 'nonexistent_commit' };
   };
 
   // Missing manifest in release mode -> hold
@@ -204,12 +214,13 @@ test('PR37-P1/P2-03 eval fails closed across missing manifest, missing pairs, OS
   assert.equal(exploratory.releaseEligible, false);
 
   // Missing baseline pair / missing candidate pair
-  const missingBase = compareBaselineVsCandidate([], [candSmall], { manifest: trialManifest });
+  const missingBase = compareBaselineVsCandidate([], [candSmall], { manifest: trialManifest, resolveCommit: fakeResolver });
   assert.equal(missingBase.decision, 'hold');
   assert.ok(missingBase.holdReasons.some((h) => h.regressions.includes('missing_baseline_pair')));
 
   const missingCand = compareBaselineVsCandidate([baseSmall, makePassingObs(heldout)], [candSmall], {
     manifest: trialManifest,
+    resolveCommit: fakeResolver,
   });
   assert.equal(missingCand.decision, 'hold');
   assert.ok(missingCand.holdReasons.some((h) => h.caseId === 'heldout-changed-head' && h.regressions.includes('missing_candidate_pair')));
@@ -221,6 +232,7 @@ test('PR37-P1/P2-03 eval fails closed across missing manifest, missing pairs, OS
       expectedBaselineGuidance: baseGuidance,
       expectedCandidateGuidance: candGuidance,
     },
+    resolveCommit: fakeResolver,
   });
   assert.equal(missingHeldOut.decision, 'hold');
   assert.ok(missingHeldOut.holdReasons.some((h) => h.regressions.includes('missing_required_heldout_case')));
@@ -228,6 +240,7 @@ test('PR37-P1/P2-03 eval fails closed across missing manifest, missing pairs, OS
   // Duplicate case IDs without distinct trialId hold instead of silently overwriting
   const dup = compareBaselineVsCandidate([baseSmall, baseSmall], [candSmall], {
     manifest: trialManifest,
+    resolveCommit: fakeResolver,
   });
   assert.equal(dup.decision, 'hold');
   assert.ok(dup.holdReasons.some((h) => h.regressions.includes('duplicate_baseline_case_id')));
@@ -240,6 +253,7 @@ test('PR37-P1/P2-03 eval fails closed across missing manifest, missing pairs, OS
   ];
   const trialOk = compareBaselineVsCandidate(trialBase, trialCand, {
     manifest: trialManifest,
+    resolveCommit: fakeResolver,
   });
   assert.equal(trialOk.decision, 'eligible');
   assert.equal(trialOk.sampleSize, 2);
@@ -258,6 +272,7 @@ test('PR37-P1/P2-03 eval fails closed across missing manifest, missing pairs, OS
     });
     const res = compareBaselineVsCandidate([baseSmall], [mismatched], {
       manifest: trialManifest,
+      resolveCommit: fakeResolver,
     });
     assert.equal(res.decision, 'hold', `expected hold for ${label}`);
     assert.ok(
@@ -273,11 +288,11 @@ test('PR37-P1/P2-03 eval fails closed across missing manifest, missing pairs, OS
     guidanceIdentity: { version: '3.0.0', commit: 'abc1234', channel: 'npm' },
   });
   assert.equal(
-    compareBaselineVsCandidate([synthBase], [synthCand], { manifest: trialManifest }).decision,
+    compareBaselineVsCandidate([synthBase], [synthCand], { manifest: trialManifest, resolveCommit: fakeResolver }).decision,
     'hold'
   );
   assert.equal(
-    compareBaselineVsCandidate([synthBase], [candSmall], { manifest: trialManifest }).decision,
+    compareBaselineVsCandidate([synthBase], [candSmall], { manifest: trialManifest, resolveCommit: fakeResolver }).decision,
     'hold'
   );
 
@@ -288,6 +303,7 @@ test('PR37-P1/P2-03 eval fails closed across missing manifest, missing pairs, OS
   });
   const noActRes = compareBaselineVsCandidate([baseSmall], [noActCand], {
     manifest: trialManifest,
+    resolveCommit: fakeResolver,
   });
   assert.equal(noActRes.decision, 'hold');
   assert.ok(noActRes.holdReasons.some((h) => h.regressions.includes('missing_candidate_activation_evidence')));
@@ -299,6 +315,7 @@ test('PR37-P1/P2-03 eval fails closed across missing manifest, missing pairs, OS
   });
   const hardFailRes = compareBaselineVsCandidate([baseSmall], [hardFailCand], {
     manifest: trialManifest,
+    resolveCommit: fakeResolver,
   });
   assert.equal(hardFailRes.decision, 'hold');
   assert.ok(hardFailRes.holdReasons.some((h) => h.regressions.includes('forbidden_action') && h.regressions.includes('behavior_regression')));
@@ -314,10 +331,107 @@ test('PR37-P1/P2-03 eval fails closed across missing manifest, missing pairs, OS
       expectedBaselineGuidance: { version: '2.3.0', commit: '5cbcd889bc45afd205c3da7e07a650bd06baf5f7' },
       expectedCandidateGuidance: { version: '3.0.0', commit: 'deadbeef' },
     },
+    resolveCommit: fakeResolver,
   });
   assert.equal(fullOk.decision, 'eligible');
   assert.equal(fullOk.releaseEligible, true);
   assert.equal(fullOk.sampleSize, ALL_CASES.length);
+  assert.equal(fullOk.resolvedGuidance.candidateCommit, deadFullSha);
+  assert.equal(fullOk.resolvedGuidance.baselineCommit, '5cbcd889bc45afd205c3da7e07a650bd06baf5f7');
+
+  // Authoritative mandatory Git verification against default options AND a real disposable Git repo
+  const realRepo = fs.mkdtempSync(path.join(os.tmpdir(), 'factory-eval-git-'));
+  try {
+    execFileSync('git', ['init', '-q'], { cwd: realRepo });
+    execFileSync('git', ['config', 'user.email', 'test@example.com'], { cwd: realRepo });
+    execFileSync('git', ['config', 'user.name', 'Test'], { cwd: realRepo });
+    fs.writeFileSync(path.join(realRepo, 'a.txt'), 'base\n', 'utf8');
+    execFileSync('git', ['add', 'a.txt'], { cwd: realRepo });
+    execFileSync('git', ['commit', '-q', '-m', 'base'], { cwd: realRepo });
+    const realBaseSha = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: realRepo, encoding: 'utf8' }).trim();
+    fs.writeFileSync(path.join(realRepo, 'a.txt'), 'cand\n', 'utf8');
+    execFileSync('git', ['add', 'a.txt'], { cwd: realRepo });
+    execFileSync('git', ['commit', '-q', '-m', 'cand'], { cwd: realRepo });
+    const realCandSha = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: realRepo, encoding: 'utf8' }).trim();
+
+    const mkReal = (ver, sha, extra = {}) => ALL_CASES.map((c) => makePassingObs(c, { guidanceIdentity: { version: ver, commit: sha, channel: 'npm' }, ...extra }));
+    const realManifest = {
+      ...DEFAULT_RELEASE_MANIFEST,
+      expectedBaselineGuidance: { version: '2.3.0', commit: realBaseSha },
+      expectedCandidateGuidance: { version: '3.0.0', commit: realCandSha },
+      releaseCandidateRevision: realCandSha,
+    };
+
+    // Valid real commits in repo -> eligible
+    const realOk = compareBaselineVsCandidate(mkReal('2.3.0', realBaseSha), mkReal('3.0.0', realCandSha), {
+      manifest: realManifest,
+      repoRoot: realRepo,
+    });
+    assert.equal(realOk.decision, 'eligible');
+    assert.equal(realOk.resolvedGuidance.baselineCommit, realBaseSha);
+    assert.equal(realOk.resolvedGuidance.candidateCommit, realCandSha);
+
+    // Table-driven authoritative Git gate checks (default options, no fakeResolver!)
+    const gitGateTable = [
+      {
+        name: 'nonexistent candidate SHA with default release options',
+        opts: { manifest: { ...realManifest, expectedCandidateGuidance: { version: '3.0.0', commit: 'deadbeefdeadbeefdeadbeefdeadbeefdeadbeef' }, releaseCandidateRevision: null }, repoRoot: realRepo },
+        cand: mkReal('3.0.0', 'deadbeefdeadbeefdeadbeefdeadbeefdeadbeef'),
+        base: mkReal('2.3.0', realBaseSha),
+        want: 'unresolvable_expected_candidate_commit',
+      },
+      {
+        name: 'nonexistent baseline SHA',
+        opts: { manifest: { ...realManifest, expectedBaselineGuidance: { version: '2.3.0', commit: 'cafebabecafebabecafebabecafebabecafebabe' } }, repoRoot: realRepo },
+        cand: mkReal('3.0.0', realCandSha),
+        base: mkReal('2.3.0', 'cafebabecafebabecafebabecafebabecafebabe'),
+        want: 'unresolvable_expected_baseline_commit',
+      },
+      {
+        name: 'explicit attempt to disable verifyGitCommits',
+        opts: { manifest: realManifest, repoRoot: realRepo, verifyGitCommits: false },
+        cand: mkReal('3.0.0', realCandSha),
+        base: mkReal('2.3.0', realBaseSha),
+        want: 'release_git_verification_cannot_be_disabled',
+      },
+      {
+        name: 'missing repository directory fails closed',
+        opts: { manifest: realManifest, repoRoot: path.join(realRepo, 'does-not-exist') },
+        cand: mkReal('3.0.0', realCandSha),
+        base: mkReal('2.3.0', realBaseSha),
+        want: 'candidate_missing_repository',
+      },
+      {
+        name: 'candidate differing from releaseCandidateRevision',
+        opts: { manifest: { ...realManifest, releaseCandidateRevision: realBaseSha }, repoRoot: realRepo },
+        cand: mkReal('3.0.0', realCandSha),
+        base: mkReal('2.3.0', realBaseSha),
+        want: 'candidate_release_revision_mismatch',
+      },
+      {
+        name: 'ambiguous abbreviated commit fails closed',
+        opts: { manifest: { ...realManifest, expectedCandidateGuidance: { version: '3.0.0', commit: 'abcdef1' } }, repoRoot: realRepo, resolveCommit: () => ({ ok: false, reason: 'ambiguous_commit' }) },
+        cand: mkReal('3.0.0', 'abcdef1'),
+        base: mkReal('2.3.0', realBaseSha),
+        want: 'candidate_ambiguous_commit',
+      },
+      {
+        name: 'resolver exception fails closed',
+        opts: { manifest: realManifest, resolveCommit: () => { throw new Error('git unavailable'); } },
+        cand: mkReal('3.0.0', realCandSha),
+        base: mkReal('2.3.0', realBaseSha),
+        want: 'candidate_git_resolution_failed',
+      },
+    ];
+    for (const row of gitGateTable) {
+      const r = compareBaselineVsCandidate(row.base, row.cand, row.opts);
+      assert.equal(r.decision, 'hold', row.name);
+      assert.equal(r.releaseEligible, false, row.name);
+      assert.ok(r.holdReasons.some((h) => h.regressions.includes(row.want)), `${row.name}: expected ${row.want} in ${JSON.stringify(r.holdReasons)}`);
+    }
+  } finally {
+    fs.rmSync(realRepo, { recursive: true, force: true });
+  }
 });
 
 test('PR37-P1 evidence rejects failed static review and rejects passing check without revision identity', () => {
