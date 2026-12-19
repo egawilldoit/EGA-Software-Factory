@@ -110,3 +110,45 @@ Additional suites: `tests/eval/pr37-regressions.test.js` (8/8, including real-re
 ## 6. Post-release comparison procedure
 
 Compare the next **five** authorized comparable multi-session transitions against `v2.3.0` using `lib/eval.js` (with authoritative Git commit resolution) and `lib/metrics.js` (with independent per-metric coverage). Investigate any hard failure immediately.
+
+## 7. Release execution evidence (2026-12-19)
+
+Publication was separately authorized and executed after the release decision above passed.
+
+| Item | Observed result |
+| --- | --- |
+| PR #37 merge | Merged via merge commit `cc1aade7cf39bf59779268efaf1bfc5127103a28`; tree identical to reviewed/docs head `2a2791e5569171433bd694985c08b4f23383447a` |
+| Stable tag | `v3.0.0` (annotated tag object `4d43524be2c3cb2602d22341bdfaa1353b3307dc`) -> `cc1aade7cf39bf59779268efaf1bfc5127103a28` |
+| Post-merge CI | [run 50484882175](https://github.com/egawilldoit/EGA-Software-Factory/actions/runs/50484882175) — success on `cc1aade` |
+| Release workflow | [run 50484907570](https://github.com/egawilldoit/EGA-Software-Factory/actions/runs/50484907570) — success on tag `v3.0.0` |
+| npm | `@egawilldoit/factory@3.0.0`, `latest`; integrity `sha512-FaXxU4CmCc/gRAibLnNZPtKaOTuiYp09xXuYCS2vYH4shK/eZLtmHjOfwdUTxZFRKICqJo7EcVPAqH5tlsEG5g==` |
+| GitHub release | `https://github.com/egawilldoit/EGA-Software-Factory/releases/tag/v3.0.0`; asset `egawilldoit-factory-3.0.0.tgz`, sha256 `6afb13a02b27a30daec03b8105b34709dd2ce1c69e3817fb1d0eeeed10fd4d58` |
+| Hosted MCP Worker | `https://ega-software-factory.a2003-2015.workers.dev/mcp`; `/health` reports version `3.0.0`, source commit `cc1aade7cf39bf59779268efaf1bfc5127103a28`, role `current`, previous `2.3.0` at `5cbcd88`, read-only/guidance-only |
+| Live MCP protocol | `initialize`, `tools/list` (3 read-only tools), `list_workflows` (23 items with v3.0.0 source identity), `get_workflow("factory", "3.0.0")` and pinned `2.3.0` retrieval verified over JSON-RPC |
+| Codex plugin discovery | Disposable `CODEX_HOME`: local marketplace add + `codex plugin add ega-software-factory@ega-software-factory` installed version `3.0.0`; `codex plugin list --json` reports installed/enabled `3.0.0` |
+| Fresh Codex session activation | Isolated `HOME`/`CODEX_HOME` installed from published npm package: `codex exec` discovered skills `factory`, `factory-improve`, `factory-plan`, `factory-ship`, `factory-verify` |
+| OpenCode integration | `.opencode/opencode.json` source registration and shared `~/.agents/skills` install layout verified; live T3/OpenCode UI menu activation not exercised in this run |
+
+### Production consumer journey (published npm package)
+
+Executed in disposable homes using `@egawilldoit/factory@3.0.0` from the npm registry:
+
+- Clean install identified version `3.0.0`, installed the five workflow skills plus the opt-in skill, and passed `factory doctor` (`ok: true`, reference closure OK).
+- Git fixture checks passed for `preflight`, `route`, `summarize` (preserving exit code 1 and causal path), and `validate-evidence` (valid evidence accepted, stale-revision evidence rejected).
+- `handoff --write-note` created an opted-in Markdown note; a fresh process resumed the emitted handoff with review budget preserved; a stale `--expected-hash` returned a conflict and preserved the note unchanged.
+- Installed `lib/metrics.js` smoke check reported independent coverage, per-accepted-outcome rates, unknown `verifiedCostUsd`, and working comparison.
+- Live hosted MCP `get_version` returned `3.0.0`.
+- Uninstall removed Factory-owned files while preserving an unrelated local skill.
+
+### Authentic upgrade, local-edit preservation and rollback
+
+- Installed authentic `@egawilldoit/factory@2.3.0`; `update` refused over a local edit and preserved the edited file byte-for-byte.
+- Restoring the owned file and updating to `3.0.0` succeeded, preserved an unrelated skill, and passed `doctor`.
+- Adding a new local edit and running `rollback` restored `2.3.0`, saved the edited file under `.factory-preserved/<version-timestamp>/`, and passed `doctor`.
+- Uninstall of `2.3.0` preserved unrelated skills.
+
+### Additional limitations observed during release verification
+
+- Live GitLab MR parity and live host-specific hook activation remain unverified as recorded above.
+- T3/OpenCode live UI menu behavior was not exercised; discovery was verified through the shared skills layout and Codex host/plugin checks.
+- Windows host installation remains unverified (Linux and hosted macOS CI only).

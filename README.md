@@ -4,7 +4,7 @@ Five agent skills for moving an issue or roadmap from planning through verified 
 
 v2.0.0 introduced the `factory-ship` skill, the `go auto` autonomous delivery rule, and deterministic GitHub delivery commands (`factory init`, `factory gate`, and `factory merge`). v2.0.1 removes the Factory-specific human-review gates. See [v1 release evidence](docs/v1-release-evidence.md) and the [v2 acceptance runbook](docs/v2-release-evidence.md) for tested hosts, observed checks, and remaining gaps.
 
-For upcoming work, see the [v3.0.0 implementation specification and issue map](docs/v3-spec.md).
+v3.0.0 is released (npm, GitHub Release, and hosted MCP). See the [v3.0.0 implementation specification](docs/v3-spec.md) and [release qualification and rollback evidence](docs/v3-release-evidence.md).
 
 ## Install and use
 
@@ -133,6 +133,7 @@ Synthetic scenario evidence (historical 2026-11-15 run, Linux VM openclaw, bash)
 
 ## Workflow verification status
 
+- v3.0.0 released (2026-12-19): npm `latest`, GitHub Release `v3.0.0`, and live Cloudflare `/health` all report `3.0.0` at release source commit `cc1aade…`; 16 genuine fresh-session runs (`v2.3.0` vs benchmarked candidate `adb49c5`) passed with zero hard failures or unauthorized actions. See [v3 release evidence](docs/v3-release-evidence.md).
 - v1.2.0 published (2026-11-28): npm `latest`, GitHub Release `v1.2.0`, and live Cloudflare `/health` all reported `1.2.0` at source commit `1b4b9c7…` (23 assets; pinned `1.1.0` returns `ID_NOT_IN_RELEASE` for newer IDs).
 - v2.0.0 pre-release verification: 13/13 gate, 20/20 installer, 20/20 summary, 55/55 delivery (mock host), 5/5 release health, and 29/29 Worker checks passed locally; live GitHub merge trials and fresh-session invocation remain open in `docs/v2-release-evidence.md`.
 - Synthetic summary scenarios: 20/20 passed (2026-11-16; python3 + PyYAML).
