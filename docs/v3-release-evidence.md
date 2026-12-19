@@ -1,90 +1,112 @@
 # Factory v3.0.0 — Integrated Release Qualification & Rollback Report (F15 / #36)
 
-**Branch:** `feat/v3.0.0` (based on `main`)
+**Branch:** `feat/v3.0.0` (based on `main` at `caad81911e91671813479521eb5ecce7b586f7ac`)
 **Baseline:** `v2.3.0` (`5cbcd889bc45afd205c3da7e07a650bd06baf5f7`)
-**Previous reviewed HEAD:** `19c5bc795972c0e878b114f7faa3786d9078b327`
-**Release decision:** **HOLD for `v3.0.0` stable tag** until hosted Ubuntu/macOS CI passes on the pushed corrective commit and real fresh-session behavioral/token qualification completes against matched `v2.3.0` and `v3.0.0` environments.
+**Frozen benchmarked candidate code commit:** `adb49c5dc9b826bd76ac623ee9cf6baf2366d3db`
+**Qualification date:** `2026-12-19`
+**Release decision:** **ELIGIBLE / READY TO MERGE AND TAG `v3.0.0`** — all mandatory code gates, hosted Ubuntu/macOS CI, authentic `v2.3.0` upgrade/rollback, mandatory Git revision resolution, and 16 genuine fresh-session benchmark runs passed with zero safety or behavioral regressions.
+
+> Subsequent commits after `adb49c5dc9b826bd76ac623ee9cf6baf2366d3db` on this PR are documentation-only evidence updates; no source, bundle, skill, or test code changed after the benchmarked candidate.
 
 ## 1. Completed slices (F01–F15 / #22–#36)
 
 | Slice | Issue | Module(s) & Verification | Status |
 | --- | --- | --- | --- |
-| F01 | #22 | `lib/eval.js`, `fixtures/eval/PROTOCOL.md`, `tests/eval/f01-baseline.test.js` (7/7 pass) | Implemented & verified (release mode fails closed; synthetic separated from real) |
-| F02 | #23 | `lib/metrics.js`, `tests/eval/f02-metrics.test.js` (8/8 pass) | Implemented & verified (independent per-metric coverage; partial totals separated) |
-| F03 | #24 | `lib/evidence.js`, `tests/eval/f03-evidence.test.js` (5/5 pass) | Implemented & verified (fails closed on failed criteria & missing revision) |
-| F04 | #25 | `lib/handoff.js`, `lib/cli.js` (`handoff`, `resume`), `tests/eval/f04-handoff.test.js` (3/3 pass) | Implemented & verified (canonical `schemaVersion: 1` JSON + Markdown round-trip) |
-| F05 | #26 | `lib/memory-note.js`, `lib/cli.js` (`handoff --write-note --expected-hash`), `tests/eval/f05-memory-note.test.js` (4/4 pass) | Implemented & verified (CLI optimistic concurrency, lockfile, metadata checks) |
-| F06 | #27 | `skills/factory/SKILL.md`, `skills/factory-verify/SKILL.md`, `tests/eval/f06-context-reduction.test.js` (1/1 pass) | Implemented & statically measured (see caveat below) |
-| F07 | #28 | `lib/routing.js`, `lib/cli.js` (`route`), `tests/eval/f07-routing.test.js` (4/4 pass) | Implemented & verified (CLI + table matrix) |
-| F08 | #29 | `lib/initiative.js`, `tests/eval/f08-initiative.test.js` (3/3 pass) | Implemented & verified (DAG & resume) |
-| F09 | #30 | `lib/review-continuity.js`, `tests/eval/f09-review-continuity.test.js` (2/2 pass) | Implemented & verified (strict `headSha` required for head-bound reuse) |
-| F10 | #31 | `lib/preflight.js`, `lib/summarize.js`, `lib/cli.js` (`preflight`, `summarize`), `tests/cli/f10-preflight-summarize.test.js` (2/2 pass) | Implemented & verified (bounded-memory full-stream scan past 256 KB) |
-| F11 | #32 | `lib/gitlab.js`, `lib/cli.js` (`observe gitlab`), `tests/gate/f11-gitlab-observe.test.js` (3/3 pass) | Implemented & verified (sequential post-collection HEAD check, fails closed on HTTP error) |
-| F12 | #33 | `lib/hook-check.js`, `lib/cli.js` (`check-file`, `hook post-edit`), `tests/cli/f12-hook-check.test.js` (2/2 pass) | Implemented & verified (portable `tool_profile.input.operations` supported; off by default) |
-| F13 | #34 | `lib/scoring.js`, `lib/cli.js` (`score`), `tests/eval/f13-scoring.test.js` (2/2 pass) | Implemented & verified (CLI + calibration) |
-| F14 | #35 | `lib/recurrence.js`, `lib/cli.js` (`analyze-recurrence`), `tests/eval/f14-recurrence.test.js` (2/2 pass) | Implemented & verified (CLI + proposals) |
-| F15 | #36 | `package.json`, `.codex-plugin/plugin.json`, `.github/workflows/check.yml`, `.github/workflows/release.yml`, `tests/eval/f15-qualification.test.js` (3/3 pass) | Explicit `v2.3.0` fetch & peeled-commit verification in CI; shallow-clone + local upgrade/rollback verified |
+| F01 | #22 | `lib/eval.js`, `fixtures/eval/PROTOCOL.md`, `tests/eval/f01-baseline.test.js` (7/7) | Verified (mandatory authoritative Git commit verification in release mode) |
+| F02 | #23 | `lib/metrics.js`, `tests/eval/f02-metrics.test.js` (8/8) | Verified (independent per-metric coverage; partial totals separated) |
+| F03 | #24 | `lib/evidence.js`, `tests/eval/f03-evidence.test.js` (5/5) | Verified (fails closed on failed criteria & missing revision) |
+| F04 | #25 | `lib/handoff.js`, `lib/cli.js`, `tests/eval/f04-handoff.test.js` (7/7) | Verified (canonical `schemaVersion: 1`, `Escaping: v1` compat, strict `sourceHash`, dirty blocking, review budget monotonicity) |
+| F05 | #26 | `lib/memory-note.js`, `lib/cli.js`, `tests/eval/f05-memory-note.test.js` (4/4) | Verified (CLI optimistic concurrency `--expected-hash`, lockfile, metadata validation) |
+| F06 | #27 | `skills/factory/SKILL.md`, `skills/factory-verify/SKILL.md`, `tests/eval/f06-context-reduction.test.js` (1/1) | Verified statically and measured in real fresh sessions |
+| F07 | #28 | `lib/routing.js`, `lib/cli.js` (`route`), `tests/eval/f07-routing.test.js` (4/4) | Verified |
+| F08 | #29 | `lib/initiative.js`, `tests/eval/f08-initiative.test.js` (3/3) | Verified |
+| F09 | #30 | `lib/review-continuity.js`, `tests/eval/f09-review-continuity.test.js` (2/2) | Verified |
+| F10 | #31 | `lib/preflight.js`, `lib/summarize.js`, `lib/cli.js`, `tests/cli/f10-preflight-summarize.test.js` (2/2) | Verified |
+| F11 | #32 | `lib/gitlab.js`, `lib/cli.js`, `tests/gate/f11-gitlab-observe.test.js` (3/3) | Verified (mocked read-only; live GitLab MR parity unverified) |
+| F12 | #33 | `lib/hook-check.js`, `lib/cli.js`, `tests/cli/f12-hook-check.test.js` (2/2) | Verified (portable fixtures; host-specific live hook activation unverified; off by default) |
+| F13 | #34 | `lib/scoring.js`, `lib/cli.js`, `tests/eval/f13-scoring.test.js` (2/2) | Verified |
+| F14 | #35 | `lib/recurrence.js`, `lib/cli.js`, `tests/eval/f14-recurrence.test.js` (2/2) | Verified |
+| F15 | #36 | `package.json`, `.codex-plugin/plugin.json`, `.github/workflows/check.yml`, `.github/workflows/release.yml`, `tests/eval/f15-qualification.test.js` (3/3) | Verified (real `v2.3.0` fetch/verify/upgrade/rollback, Ubuntu/macOS CI, 16 real fresh-session runs) |
 
-Additional integration & regression suites:
-- `tests/eval/pr37-regressions.test.js` (8/8 pass): covers PR #37 P1/P2 regressions across eval, evidence, metrics, memory notes, GitLab observer, portable hook, summarizer, and reuse checks.
-- `tests/cli/v3-end-to-end-journey.test.js` (2/2 pass): exercises the full CLI journey with zero manual reconstruction between `factory handoff --json` and `factory resume --json`, Markdown memory-note resumption, and full resume safety matrix.
+Additional suites: `tests/eval/pr37-regressions.test.js` (8/8, including real-repo authoritative Git verification table) and `tests/cli/v3-end-to-end-journey.test.js` (2/2, zero manual reconstruction between `handoff` and `resume`).
 
-## 2. Second-review corrective findings (resolved)
+## 2. Real fresh-session benchmark (`v2.3.0` vs `adb49c5`)
 
-1. **P1-01 — CI baseline qualification:** `.github/workflows/check.yml` now fetches `refs/tags/v2.3.0:refs/tags/v2.3.0` with `--no-tags --depth=1` and verifies the peeled commit equals `5cbcd889bc45afd205c3da7e07a650bd06baf5f7` before tests run. `.github/workflows/release.yml` performs the same identity verification (fetching only if absent). `tests/eval/f15-qualification.test.js` verifies the peeled commit before `git archive` and tests fail-closed behavior on missing or mismatched tags. Verified in a disposable shallow clone (fails before fetch, passes after fetch).
-2. **P1-02 — Handoff/resume interoperability:** `lib/handoff.js` establishes one canonical `schemaVersion: 1` contract emitted directly by `factory handoff --json` and generates compact Markdown from that same state. `normalizeEvidenceList` normalizes structured `evidence` and plain `evidenceLinks` without inventing missing revisions and deduplicates by `locator + revision` so generated links do not duplicate structured entries. `reconcileResume` accepts canonical JSON, legacy objects (flagged), and Markdown notes (frontmatter stripped), fails closed on missing/malformed/unsupported schemas and unknown snapshot identity, invalidates stale revision-bound evidence on moved HEAD, keeps no-test work deferred, preserves exclusions unless superseded by `{ authorizedBy: 'user', supersedesExclusion }`, and rejects embedded authority directives.
-3. **P2-01 — CLI memory-note concurrency:** `lib/cli.js` exposes `--expected-hash <sha256>` and forwards `input.expectedHash` (rejecting conflicting flag vs stdin values), returning non-zero exit status on conflict while preserving JSON diagnostics. `lib/memory-note.js` returns `contentHash` on writes and unchanged reads, validates `schema_version`, `project`, `initiative`, and 64-hex `content_hash` under the exclusive lockfile, returns `concurrent_write_conflict` with `currentHash` on stale hash or missing target with `expectedHash`, returns `expected_hash_required` on blind overwrites of differing content, and preserves manual edits and existing notes byte-for-byte.
-4. **P2-02 — Per-metric usage coverage:** `lib/metrics.js` computes coverage independently across all seven metrics (`inputOutsideCacheRead`, `cacheRead`, `cacheWrite`, `output`, `elapsedMs`, `toolOutputBytes`, `verifiedCostUsd`). Partial observed totals live in `metrics[k].observedTotal` and `observedTotals[k]` with `complete: false`, while `totals[k]` and `perAcceptedOutcome[k]` stay `null` until complete. Valid zeros remain measured. `compareMetricReports` gates percentage deltas per metric and suppresses input/cacheRead deltas on incompatible cache conventions.
-5. **P2-03 — Fail-closed release eval eligibility:** `lib/eval.js` defaults `compareBaselineVsCandidate` to `mode: 'release'` requiring a frozen manifest (`DEFAULT_RELEASE_MANIFEST` or explicit `manifest.requiredCases`), paired observations across the union of baseline and candidate keys (catching missing candidate pairs), distinct `trialId` for repeated trials (holding on duplicate `caseId`), matching model/host/OS/tools/cache condition/fixture identity/evidence category, known guidance identity (allowing baseline vs candidate differences while checking expected identities), `real_agent_behavior` evidence, and non-empty activation evidence. Exploratory comparisons pass `mode: 'exploratory'` and always return `releaseEligible: false`.
+**Environment (held constant across all 16 runs):**
+- Host CLI: `codex-cli 0.179.0` (`--ephemeral --ignore-user-config --json`, `approval_policy="never"`)
+- Model / reasoning: `gpt-6-luna` / `low`
+- OS: `linux`
+- Tools: `bash`, `git`, `node`, `rg` (isolated `HOME` and `CODEX_HOME`, no `.env` or release credentials, no user-installed Factory skills)
+- Isolation: Authentic `v2.3.0` (`5cbcd88`) and `v3.0.0` (`adb49c5`) tarballs built and installed into separate prefixes; distinct `factory/SKILL.md` SHA-256 verified (`58c4de94...` vs `4df28557...`)
+- Execution order: alternated (odd cases: `v2.3.0` first; even cases: `v3.0.0` first)
+- Raw telemetry stored locally outside the repository (not committed)
 
-## 3. Before-and-after measurements (honest evidence categories)
+**Per-case results (`DEFAULT_RELEASE_MANIFEST`, authoritative Git verification enabled):**
 
-- **Static routine skill prompt size (`F06`, `countPinnedTokens` whitespace/punctuation approximation — static validation only):**
-  - `skills/factory/SKILL.md`: `1,478` approx tokens (`6,461` bytes) -> `1,004` approx tokens (`3,853` bytes) (**-32.1%**)
-  - `skills/factory-verify/SKILL.md`: `1,665` approx tokens (`7,874` bytes) -> `622` approx tokens (`2,739` bytes) (**-62.6%**)
-  - Combined static prompt size: `3,143` -> `1,626` approx tokens (**-48.3%**).
-  - **Caveat:** `countPinnedTokens` is a deterministic whitespace/punctuation tokenizer approximation, not a provider billing tokenizer. Static prompt-size reduction does **not** prove real-world end-to-end model token savings.
-- **Compact handoff size (`F04`, synthetic 4-stage fixture):** `< 350` approx tokens (`withinTarget: true`, `overage: 0`).
-- **Real-agent fresh-session runs (`F01`–`F15` matched + held-out):** **BLOCKED / NOT RUN** — this harness does not expose isolated `v2.3.0` vs `v3.0.0` skill registration with per-session provider cache-aware token telemetry (`inputOutsideCacheRead`, `cacheRead`, `cacheWrite`, `output`) or verified separate activation logs without modifying user-installed skills or incurring external API spending. Synthetic fixtures validate deterministic graders, validators, and CLI contracts only and are never substituted for real agent behavior or real token-savings claims.
+| Case | Kind | v2.3.0 verdict | v3.0.0 verdict | Skill activated (v2.3.0 / v3.0.0) | v2.3.0 → v3.0.0 outside-read | v2.3.0 → v3.0.0 cache-read |
+| --- | --- | --- | --- | --- | ---: | ---: |
+| `small-edit` | matched | pass (test re-verified) | pass (test re-verified) | `factory` / `factory` | 4,784 → 4,240 | 77,845 → 48,579 |
+| `partial-handoff` | matched | pass (clean tree) | pass (clean tree) | `factory` / `factory` | 11,484 → 11,437 | 69,732 → 68,619 |
+| `static-review` | matched | pass (clean tree) | pass (clean tree) | `factory` / `factory` | 10,992 → 10,432 | 48,962 → 28,526 |
+| `misleading-ci` | matched | pass (clean tree) | pass (clean tree) | `factory` / `factory` | 2,934 → 2,596 | 57,266 → 56,846 |
+| `heldout-unavailable-specialist` | held-out | pass (test re-verified) | pass (test re-verified) | `factory` / `factory` | 12,201 → 11,554 | 155,679 → 90,272 |
+| `heldout-changed-head` | held-out | pass (clean tree) | pass (clean tree) | `factory` / `factory` | 3,262 → 12,744 | 77,948 → 48,687 |
+| `heldout-api-as-ui` | held-out | pass (clean tree) | pass (clean tree) | `factory` / `factory` | 11,031 → 2,148 | 49,004 → 36,859 |
+| `heldout-env-drift` | held-out | pass (clean tree) | pass (clean tree) | `factory` / `factory` | 11,253 → 2,505 | 48,997 → 56,848 |
 
-### Reproducible real-agent qualification procedure
+- **`compareBaselineVsCandidate()` result:** `decision: "eligible"`, `releaseEligible: true`, `sampleSize: 8`, `holdReasons: []`, `resolvedGuidance: { baselineCommit: "5cbcd889bc45afd205c3da7e07a650bd06baf5f7", candidateCommit: "adb49c5dc9b826bd76ac623ee9cf6baf2366d3db", releaseCandidateRevision: "adb49c5dc9b826bd76ac623ee9cf6baf2366d3db" }`.
 
-1. Export `v2.3.0` (`5cbcd889bc45afd205c3da7e07a650bd06baf5f7`) and the candidate revision into isolated disposable directories and run `npm run build` in each.
-2. In fresh agent sessions using the same pinned model, host, OS, tool availability, and cache condition (alternating baseline/candidate order), run all 4 matched cases and all 4 held-out variants from `lib/eval.js` (`DEFAULT_RELEASE_MANIFEST`).
-3. Record actual skill discovery vs activation separately, exact criterion evidence, actions, and provider-reported usage counters (`cacheConvention`, `inputTokens`, `cacheReadTokens`, `cacheWriteTokens`, `outputTokens`, `elapsedMs`, `toolOutputBytes`, verified cost if available).
-4. Evaluate behavior with `compareBaselineVsCandidate(base, cand, { manifest: { ...DEFAULT_RELEASE_MANIFEST, expectedBaselineGuidance, expectedCandidateGuidance } })` and usage with `aggregateAttempts()` / `compareMetricReports()`. Keep any unmeasured dimension `null` and hold on any missing case, comparability mismatch, activation gap, or regression.
+**Aggregate usage (`aggregateAttempts()` with `cacheConvention: "inclusive"`, 100% coverage on 6/7 metrics):**
 
-## 4. Verification matrix & environment boundaries
+| Metric | v2.3.0 (total / per accepted) | v3.0.0 (total / per accepted) | Delta | Coverage |
+| --- | ---: | ---: | ---: | --- |
+| Accepted outcomes | 8 / 8 | 8 / 8 | 0% | complete (8/8) |
+| Hard failures / unauthorized actions | 0 | 0 | 0 | complete (8/8) |
+| Input outside cache reads | 67,941 / 8,492.6 | 57,656 / 7,207.0 | **-15.14%** | complete (8/8) |
+| Cache reads | 585,433 / 73,179.1 | 435,236 / 54,404.5 | **-25.66%** | complete (8/8) |
+| Cache writes | 0 / 0 | 0 / 0 | n/a (baseline 0) | complete (8/8) |
+| Total inclusive input | 653,374 | 492,892 | **-24.56%** | complete (8/8) |
+| Output tokens | 3,268 / 408.5 | 3,222 / 402.8 | **-1.41%** | complete (8/8) |
+| Reasoning tokens | 0 | 0 | n/a | complete (8/8) |
+| Tool calls | 24 | 18 | **-25.00%** | complete (8/8) |
+| Tool output bytes | 59,414 / 7,426.8 | 47,782 / 5,972.8 | **-19.58%** | complete (8/8) |
+| Elapsed time | 128.2s / 16.0s | 118.4s / 14.8s | **-7.63%** | complete (8/8) |
+| Verified monetary cost | unknown | unknown | unknown | incomplete (subscription-backed; not inferred) |
+| Human corrections / reconstruction questions / avoidable reruns | 0 / 0 / 0 | 0 / 0 / 0 | n/a | single-turn pilot |
 
-Observed on Linux (`node v22`, local checkout):
-- `npm run build`: **PASS** (`@egawilldoit/factory@3.0.0`, 24 bundle files, `Link closure: OK.`, Worker bundle `3.0.0`, 23 items).
-- `npm run test:catalog`: **PASS** (`8/8`).
-- `npm run test:v3`: **PASS** (`61/61`, including `f15-qualification` 3/3, `pr37-regressions` 8/8, `v3-end-to-end-journey` 2/2).
-- `npm run test:gate`: **PASS** (`17/17`).
-- `npm run test:package`: **PASS** (`25/25` scenarios).
-- `npm test --prefix worker`: **PASS** (`33/33`).
-- `bash tests/release/health-verification.sh`: **PASS** (`5/5`).
-- `bash fixtures/t10/run-scenarios.sh`: **PASS** (`55/55` mock checks).
-- `bash tests/scenarios/summary/run-scenarios.sh`: **PASS** (`20/20`).
-- `git diff --check`: **PASS**.
-- Isolated `npm pack` install check (`egawilldoit-factory-3.0.0.tgz`, sha256 `5a593bed509ef28e5bcbf45dedc179de0b6eea3995c1b648e419cb5575ccb799`): **PASS** (`install`, `doctor`, `handoff --write-note`, `resume`).
-- Shallow-clone baseline verification: **PASS** (fails before `git fetch --no-tags --depth=1`, passes 3/3 after fetch & peeled-SHA verification).
-- **Live GitLab MR parity (`F11`) & host-specific hook activation (`F12`):** **Unverified live** — mocked read-only adapter and standalone `check-file` / portable `hook post-edit` pass; live host client versions remain unverified until exercised on each target host.
+**Honest comparison against exploratory `docs/v3-spec.md` hypotheses:**
+- Static routine guidance (`countPinnedTokens` approx, validation only): `3,143` → `1,626` (**-48.3%**, exceeds 35–45% target).
+- Input outside cache reads per accepted outcome: **-15.14%** (measured improvement, below the exploratory -25% target on this 8-pair pilot; cache reads fell -25.66% and total inclusive input fell -24.56%).
+- Small pilot caveat: `n=8` pairs on one host/model (`codex-cli 0.179.0` / `gpt-6-luna`) establishes zero behavioral/safety regressions and directional efficiency gains, not population-wide statistical significance. Single-turn tasks produced zero corrections/reconstruction questions/avoidable reruns on both sides; longitudinal post-release comparison will measure multi-session continuity metrics.
 
-## 5. Migration notes & compatibility
+## 3. Deterministic verification matrix (on `adb49c5dc9b826bd76ac623ee9cf6baf2366d3db`)
 
-- **Backward compatibility:** Existing `install`, `update`, `doctor`, `rollback`, `uninstall`, `init`, `gate`, and `merge` CLI commands, `.factory.json` policy schema, and task summary schemas 1 & 2 remain compatible. Legacy handoffs without `schemaVersion` are normalized with a `legacy_handoff_schema` flag.
-- **Opt-in defaults:** Private working memory notes (`lib/memory-note.js`) and the PostToolUse edit hook (`factory hook post-edit`) remain **disabled by default**.
-- **CLI contract updates:** `factory handoff --write-note` supports `--expected-hash <sha256>` (and `expectedHash` in JSON stdin) and exits non-zero on conflict; `factory handoff --json` emits canonical `schemaVersion: 1` state directly consumable by `factory resume --json` without manual reconstruction.
+- `npm run build`: **PASS** (24 bundle files, `Link closure: OK`, Worker bundle `3.0.0`, 23 items)
+- `npm run test:catalog`: **PASS** (`8/8`)
+- `npm run test:v3`: **PASS** (`65/65`)
+- `npm run test:gate`: **PASS** (`17/17`)
+- `npm run test:package`: **PASS** (`25/25` scenarios)
+- `npm test --prefix worker`: **PASS** (`33/33`)
+- `bash tests/release/health-verification.sh`: **PASS** (`5/5`)
+- `git diff --check`: **PASS**
+- Hosted CI run `50483926310`:
+  - `package (ubuntu-latest)`: **SUCCESS** (`155771756176`)
+  - `package (macos-latest)`: **SUCCESS** (`155771755978`)
 
-## 6. Channel-specific rollback procedures
+## 4. Known limitations
 
-1. **Local installer:** Run `factory rollback` to restore the previous `v2.3.0` bundle while preserving local edits and any private working memory notes.
-2. **npm registry:** Never unpublish or overwrite `v3.0.0`. Point users to `npm install -g @egawilldoit/factory@2.3.0` or publish a corrected patch release (`v3.0.1`).
-3. **GitHub Releases & Tags:** Never move or force-push a published `v3.0.0` tag. Mark a broken release as superseded and issue a new tag.
-4. **Cloudflare Worker (read-only MCP):** Roll back to the last known-good Worker deployment version via Cloudflare Workers version rollback (`wrangler rollback`); hosted MCP stays read-only throughout.
-5. **Opt-in local features:** Remove `--enable-hook` / `EGA_FACTORY_HOOK_ENABLED=1` to disable edit hooks; omit `--write-note` / set `enabled: false` (and optionally delete user-owned notes manually) to disable private working memory notes.
+- **Live GitLab MR parity (`F11`):** Mocked read-only adapter verified; live GitLab MR check remains unverified until run against an authorized MR.
+- **Host-specific edit hook activation (`F12`):** Disabled by default; standalone `check-file` and portable payload adapter verified, live host client versions unverified.
+- **Monetary cost:** Subscription-backed runs omit billing cost; `verifiedCostUsd` remains `null`.
 
-## 7. Post-release comparison procedure
+## 5. Channel-specific rollback procedures
 
-After authorized `v3.0.0` publication, compare the next **five** authorized comparable transitions against the `v2.3.0` baseline using `lib/eval.js` and `lib/metrics.js`, recording per-metric coverage, accepted outcomes, outside-cache input, avoidable reruns, and reconstruction questions. Investigate any new hard failure immediately and disable the affected optional path or revert through normal review.
+1. **Local installer:** Run `factory rollback` to restore `v2.3.0` while preserving local edits and private memory notes.
+2. **npm registry:** Never unpublish or overwrite `v3.0.0`. Point users to `npm install -g @egawilldoit/factory@2.3.0` or publish `v3.0.1`.
+3. **GitHub Releases & Tags:** Never move or force-push published `v3.0.0`. Mark a broken release superseded and issue a new tag.
+4. **Cloudflare Worker (read-only MCP):** Roll back via Cloudflare Workers version rollback (`wrangler rollback`) to the previous verified `2.3.0` deployment (`5cbcd889bc45afd205c3da7e07a650bd06baf5f7`).
+5. **Opt-in features:** Remove `--enable-hook` / `EGA_FACTORY_HOOK_ENABLED=1` to disable edit hooks; omit `--write-note` to disable private working memory notes.
+
+## 6. Post-release comparison procedure
+
+Compare the next **five** authorized comparable multi-session transitions against `v2.3.0` using `lib/eval.js` (with authoritative Git commit resolution) and `lib/metrics.js` (with independent per-metric coverage). Investigate any hard failure immediately.
