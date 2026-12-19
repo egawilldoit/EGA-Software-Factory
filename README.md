@@ -4,6 +4,8 @@ Five agent skills for moving an issue or roadmap from planning through verified 
 
 v2.0.0 introduced the `factory-ship` skill, the `go auto` autonomous delivery rule, and deterministic GitHub delivery commands (`factory init`, `factory gate`, and `factory merge`). v2.0.1 removes the Factory-specific human-review gates. See [v1 release evidence](docs/v1-release-evidence.md) and the [v2 acceptance runbook](docs/v2-release-evidence.md) for tested hosts, observed checks, and remaining gaps.
 
+For upcoming work, see the [v3.0.0 implementation specification and issue map](docs/v3-spec.md).
+
 ## Install and use
 
 Requires Node.js 22 or later. The installer targets the shared `~/.agents/skills` location used by Codex and OpenCode. Start a fresh host session after installation.
