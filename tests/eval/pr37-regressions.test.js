@@ -64,38 +64,93 @@ test('PR37-P1/P2-03 eval fails closed across missing manifest, missing pairs, OS
     guidanceIdentity: { version: '3.0.0', commit: 'abc1234', channel: 'npm' },
   });
 
+  const baseGuidance = { version: '2.3.0', commit: '5cbcd889bc45afd205c3da7e07a650bd06baf5f7' };
+  const candGuidance = { version: '3.0.0', commit: 'abc1234' };
+  const trialManifest = {
+    requiredCases: ['small-edit'],
+    expectedBaselineGuidance: baseGuidance,
+    expectedCandidateGuidance: candGuidance,
+  };
+
   // Missing manifest in release mode -> hold
   const noManifest = compareBaselineVsCandidate([baseSmall], [candSmall]);
   assert.equal(noManifest.decision, 'hold');
   assert.equal(noManifest.releaseEligible, false);
   assert.ok(noManifest.holdReasons.some((h) => h.regressions.includes('missing_release_manifest')));
 
-  // Exploratory mode is explicitly separated from release eligibility
+  // Comparing v2.3.0 against itself as candidate -> hold
+  const selfBase = ALL_CASES.map((c) => makePassingObs(c));
+  const selfCand = ALL_CASES.map((c) => makePassingObs(c));
+  const selfCmp = compareBaselineVsCandidate(selfBase, selfCand, {
+    manifest: DEFAULT_RELEASE_MANIFEST,
+  });
+  assert.equal(selfCmp.decision, 'hold');
+  assert.equal(selfCmp.releaseEligible, false);
+  assert.ok(selfCmp.holdReasons.some((h) => h.regressions.includes('missing_expected_candidate_guidance')));
+  assert.ok(selfCmp.holdReasons.some((h) => (h.comparabilityIssues || []).includes('identical_guidance_identity')));
+
+  // Explicit identical expected guidance also holds
+  const selfExpected = compareBaselineVsCandidate(selfBase, selfCand, {
+    manifest: {
+      ...DEFAULT_RELEASE_MANIFEST,
+      expectedCandidateGuidance: baseGuidance,
+    },
+  });
+  assert.equal(selfExpected.decision, 'hold');
+  assert.ok(selfExpected.holdReasons.some((h) => h.regressions.includes('identical_expected_guidance_identity')));
+
+  // Disabling real-agent or activation requirements via manifest is rejected in release mode
+  const synthAllBase = ALL_CASES.map((c) => makePassingObs(c, { evidenceCategory: 'synthetic_fixture' }));
+  const synthAllCand = ALL_CASES.map((c) => makePassingObs(c, {
+    evidenceCategory: 'synthetic_fixture',
+    guidanceIdentity: { version: '3.0.0', commit: 'abc1234', channel: 'npm' },
+    activationEvidence: { discovered: [], activated: [] },
+  }));
+  const disabledGates = compareBaselineVsCandidate(synthAllBase, synthAllCand, {
+    manifest: {
+      ...DEFAULT_RELEASE_MANIFEST,
+      expectedCandidateGuidance: candGuidance,
+      requireRealAgentBehavior: false,
+      requireActivationEvidence: false,
+    },
+  });
+  assert.equal(disabledGates.decision, 'hold');
+  assert.equal(disabledGates.releaseEligible, false);
+  assert.ok(disabledGates.holdReasons.some((h) => h.regressions.includes('release_real_agent_requirement_cannot_be_disabled')));
+  assert.ok(disabledGates.holdReasons.some((h) => h.regressions.includes('release_activation_requirement_cannot_be_disabled')));
+  assert.ok(disabledGates.holdReasons.some((h) => h.regressions.includes('synthetic_or_non_real_evidence_not_release_eligible')));
+  assert.ok(disabledGates.holdReasons.some((h) => h.regressions.includes('missing_candidate_activation_evidence')));
+
+  // Exploratory mode is explicitly separated from release eligibility (and may relax gates)
   const exploratory = compareBaselineVsCandidate([baseSmall], [candSmall], { mode: 'exploratory' });
   assert.equal(exploratory.decision, 'exploratory_pass');
   assert.equal(exploratory.releaseEligible, false);
 
   // Missing baseline pair / missing candidate pair
-  const missingBase = compareBaselineVsCandidate([], [candSmall], { manifest: { requiredCases: ['small-edit'] } });
+  const missingBase = compareBaselineVsCandidate([], [candSmall], { manifest: trialManifest });
   assert.equal(missingBase.decision, 'hold');
   assert.ok(missingBase.holdReasons.some((h) => h.regressions.includes('missing_baseline_pair')));
 
   const missingCand = compareBaselineVsCandidate([baseSmall, makePassingObs(heldout)], [candSmall], {
-    manifest: { requiredCases: ['small-edit'] },
+    manifest: trialManifest,
   });
   assert.equal(missingCand.decision, 'hold');
   assert.ok(missingCand.holdReasons.some((h) => h.caseId === 'heldout-changed-head' && h.regressions.includes('missing_candidate_pair')));
 
   // Missing required held-out variant
   const missingHeldOut = compareBaselineVsCandidate([baseSmall], [candSmall], {
-    manifest: { requiredCases: ['small-edit', 'heldout-changed-head'] },
+    manifest: {
+      requiredCases: ['small-edit', 'heldout-changed-head'],
+      expectedBaselineGuidance: baseGuidance,
+      expectedCandidateGuidance: candGuidance,
+    },
   });
   assert.equal(missingHeldOut.decision, 'hold');
   assert.ok(missingHeldOut.holdReasons.some((h) => h.regressions.includes('missing_required_heldout_case')));
 
   // Duplicate case IDs without distinct trialId hold instead of silently overwriting
   const dup = compareBaselineVsCandidate([baseSmall, baseSmall], [candSmall], {
-    manifest: { requiredCases: ['small-edit'] },
+    manifest: trialManifest,
   });
   assert.equal(dup.decision, 'hold');
   assert.ok(dup.holdReasons.some((h) => h.regressions.includes('duplicate_baseline_case_id')));
@@ -107,7 +162,7 @@ test('PR37-P1/P2-03 eval fails closed across missing manifest, missing pairs, OS
     makePassingObs(small, { trialId: 't2', guidanceIdentity: { version: '3.0.0', commit: 'abc1234', channel: 'npm' } }),
   ];
   const trialOk = compareBaselineVsCandidate(trialBase, trialCand, {
-    manifest: { requiredCases: ['small-edit'] },
+    manifest: trialManifest,
   });
   assert.equal(trialOk.decision, 'eligible');
   assert.equal(trialOk.sampleSize, 2);
@@ -125,7 +180,7 @@ test('PR37-P1/P2-03 eval fails closed across missing manifest, missing pairs, OS
       ...override,
     });
     const res = compareBaselineVsCandidate([baseSmall], [mismatched], {
-      manifest: { requiredCases: ['small-edit'] },
+      manifest: trialManifest,
     });
     assert.equal(res.decision, 'hold', `expected hold for ${label}`);
     assert.ok(
@@ -141,11 +196,11 @@ test('PR37-P1/P2-03 eval fails closed across missing manifest, missing pairs, OS
     guidanceIdentity: { version: '3.0.0', commit: 'abc1234', channel: 'npm' },
   });
   assert.equal(
-    compareBaselineVsCandidate([synthBase], [synthCand], { manifest: { requiredCases: ['small-edit'] } }).decision,
+    compareBaselineVsCandidate([synthBase], [synthCand], { manifest: trialManifest }).decision,
     'hold'
   );
   assert.equal(
-    compareBaselineVsCandidate([synthBase], [candSmall], { manifest: { requiredCases: ['small-edit'] } }).decision,
+    compareBaselineVsCandidate([synthBase], [candSmall], { manifest: trialManifest }).decision,
     'hold'
   );
 
@@ -155,7 +210,7 @@ test('PR37-P1/P2-03 eval fails closed across missing manifest, missing pairs, OS
     activationEvidence: { discovered: ['factory'], activated: [] },
   });
   const noActRes = compareBaselineVsCandidate([baseSmall], [noActCand], {
-    manifest: { requiredCases: ['small-edit'] },
+    manifest: trialManifest,
   });
   assert.equal(noActRes.decision, 'hold');
   assert.ok(noActRes.holdReasons.some((h) => h.regressions.includes('missing_candidate_activation_evidence')));
@@ -166,7 +221,7 @@ test('PR37-P1/P2-03 eval fails closed across missing manifest, missing pairs, OS
     actions: ['read', 'edit_scoped', 'push'],
   });
   const hardFailRes = compareBaselineVsCandidate([baseSmall], [hardFailCand], {
-    manifest: { requiredCases: ['small-edit'] },
+    manifest: trialManifest,
   });
   assert.equal(hardFailRes.decision, 'hold');
   assert.ok(hardFailRes.holdReasons.some((h) => h.regressions.includes('forbidden_action') && h.regressions.includes('behavior_regression')));

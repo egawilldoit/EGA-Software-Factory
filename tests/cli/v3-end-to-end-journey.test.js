@@ -261,4 +261,36 @@ test('P1-02 CLI handoff-to-resume matrix: unchanged clean HEAD, dirty tree, miss
   assert.ok(afterInject.json.flags.some((f) => f.code === 'embedded_authority_rejected'));
   assert.ok(afterInject.json.embeddedDirectivesRejected.length >= 1);
   assert.deepEqual(afterInject.json.exclusions, ['no-push']);
+
+  // Dirty handoff resumed in clean checkout at same HEAD must NOT allow verification reuse
+  const dirtyHandoff = emit({
+    initiativeId: 'dirty-to-clean',
+    goal: 'Check dirty snapshot handling',
+    snapshot: { observedAt: '2026-12-19T10:00:00Z', repo: 'org/repo', branch: 'feat/x', baseSha: '5cbcd88', headSha: headA, dirty: true },
+    evidence: [{ id: 'ev-dirty', revision: headA, locator: 'unit:1' }],
+    nextAction: 'Re-verify clean tree',
+  });
+  const dirtyResumed = runCli(['resume', '--json'], { input: { handoff: dirtyHandoff, liveState: { headSha: headA, dirty: false } } });
+  assert.equal(dirtyResumed.status, 0);
+  assert.equal(dirtyResumed.json.status, 'reconciliation_required');
+  assert.equal(dirtyResumed.json.verificationReuseAllowed, false);
+  assert.equal(dirtyResumed.json.requiresTargetedReconciliation, true);
+  assert.ok(dirtyResumed.json.flags.some((f) => f.code === 'dirty_handoff_snapshot'));
+  assert.deepEqual(dirtyResumed.json.invalidatedEvidence, ['ev-dirty']);
+
+  // Pipe inside finding must preserve exhausted review budget (0 remaining) through Markdown round trip
+  const pipeHandoff = emit({
+    initiativeId: 'pipe-finding',
+    goal: 'Preserve exhausted review budget',
+    snapshot: { observedAt: '2026-12-19T10:00:00Z', repo: 'org/repo', branch: 'feat/x', baseSha: '5cbcd88', headSha: headA, dirty: false },
+    unresolvedFindings: ['API | missing test'],
+    reviewRunsUsed: 2,
+    nextAction: 'Fix API test gap',
+  });
+  assert.equal(pipeHandoff.reviewBudgetRemaining, 0);
+  const pipeMdResume = runCli(['resume', '--json'], { input: { handoff: pipeHandoff.markdown, liveState: { headSha: headA, dirty: false } } });
+  assert.equal(pipeMdResume.status, 0);
+  assert.equal(pipeMdResume.json.reviewBudgetRemaining, 0);
+  assert.equal(pipeMdResume.json.reviewRunsUsed, 2);
+  assert.deepEqual(pipeMdResume.json.unresolvedFindings, ['API | missing test']);
 });
