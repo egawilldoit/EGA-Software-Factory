@@ -87,7 +87,7 @@ test('PR37-P1/P2-03 eval fails closed across missing manifest, missing pairs, OS
   assert.equal(selfCmp.decision, 'hold');
   assert.equal(selfCmp.releaseEligible, false);
   assert.ok(selfCmp.holdReasons.some((h) => h.regressions.includes('missing_expected_candidate_guidance')));
-  assert.ok(selfCmp.holdReasons.some((h) => (h.comparabilityIssues || []).includes('identical_guidance_identity')));
+  assert.ok(selfCmp.holdReasons.some((h) => (h.comparabilityIssues || []).includes('identical_guidance_commit')));
 
   // Explicit identical expected guidance also holds
   const selfExpected = compareBaselineVsCandidate(selfBase, selfCand, {
@@ -97,7 +97,58 @@ test('PR37-P1/P2-03 eval fails closed across missing manifest, missing pairs, OS
     },
   });
   assert.equal(selfExpected.decision, 'hold');
-  assert.ok(selfExpected.holdReasons.some((h) => h.regressions.includes('identical_expected_guidance_identity')));
+  assert.ok(selfExpected.holdReasons.some((h) => h.regressions.includes('identical_expected_guidance_commit')));
+
+  // Table-driven invariant: identical or invalid commits can NEVER qualify even under different version labels
+  const commitInvariantTable = [
+    {
+      name: 'same full commit with different version labels',
+      baseCommit: '5cbcd889bc45afd205c3da7e07a650bd06baf5f7',
+      candCommit: '5cbcd889bc45afd205c3da7e07a650bd06baf5f7',
+      expectedError: 'identical_expected_guidance_commit',
+    },
+    {
+      name: 'same short vs full commit prefix with different version labels',
+      baseCommit: '5cbcd889bc45afd205c3da7e07a650bd06baf5f7',
+      candCommit: '5cbcd88',
+      expectedError: 'identical_expected_guidance_commit',
+    },
+    {
+      name: 'same short commit with different version labels',
+      baseCommit: '5cbcd88',
+      candCommit: '5cbcd88',
+      expectedError: 'identical_expected_guidance_commit',
+    },
+    {
+      name: 'malformed non-hex candidate commit',
+      baseCommit: '5cbcd889bc45afd205c3da7e07a650bd06baf5f7',
+      candCommit: 'not-a-sha',
+      expectedError: 'missing_expected_candidate_guidance',
+    },
+    {
+      name: 'placeholder candidate commit',
+      baseCommit: '5cbcd889bc45afd205c3da7e07a650bd06baf5f7',
+      candCommit: 'none',
+      expectedError: 'missing_expected_candidate_guidance',
+    },
+  ];
+  for (const row of commitInvariantTable) {
+    const bObs = ALL_CASES.map((c) => makePassingObs(c, { guidanceIdentity: { version: '2.3.0', commit: row.baseCommit, channel: 'npm' } }));
+    const cObs = ALL_CASES.map((c) => makePassingObs(c, { guidanceIdentity: { version: '3.0.0', commit: row.candCommit, channel: 'npm' } }));
+    const res = compareBaselineVsCandidate(bObs, cObs, {
+      manifest: {
+        ...DEFAULT_RELEASE_MANIFEST,
+        expectedBaselineGuidance: { version: '2.3.0', commit: row.baseCommit },
+        expectedCandidateGuidance: { version: '3.0.0', commit: row.candCommit },
+      },
+    });
+    assert.equal(res.decision, 'hold', row.name);
+    assert.equal(res.releaseEligible, false, row.name);
+    assert.ok(
+      res.holdReasons.some((h) => h.regressions.includes(row.expectedError)),
+      `${row.name}: expected ${row.expectedError} in ${JSON.stringify(res.holdReasons)}`
+    );
+  }
 
   // Disabling real-agent or activation requirements via manifest is rejected in release mode
   const synthAllBase = ALL_CASES.map((c) => makePassingObs(c, { evidenceCategory: 'synthetic_fixture' }));

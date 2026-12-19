@@ -206,15 +206,102 @@ test('F04 blocks verification reuse when handoff or live dirty state is dirty or
   assert.equal(liveUnknown.requiresTargetedReconciliation, true);
   assert.ok(liveUnknown.flags.some((f) => f.code === 'unknown_live_dirty_state'));
 
-  // Independently matching sourceHash allows reuse even with dirty snapshot
+  // Independently matching valid 64-hex sourceHash allows reuse even with dirty snapshot
+  const hashA = `sha256:${'a'.repeat(64)}`;
+  const hashB = `sha256:${'b'.repeat(64)}`;
   const verifiedDirty = buildHandoff({
     initiativeId: 'dirty-verified',
-    goal: 'Allow matching sourceHash',
-    snapshot: { observedAt: '2026-12-19T10:00:00Z', repo: 'org/repo', branch: 'feat/x', baseSha: '5cbcd88', headSha: 'same_head', dirty: true, sourceHash: 'sha256:abc' },
+    goal: 'Allow matching valid sourceHash',
+    snapshot: { observedAt: '2026-12-19T10:00:00Z', repo: 'org/repo', branch: 'feat/x', baseSha: '5cbcd88', headSha: 'same_head', dirty: true, sourceHash: hashA },
     evidence: [{ id: 'ev1', revision: 'same_head', locator: 'test:1' }],
     nextAction: 'Continue',
   });
-  const matchedSource = reconcileResume(verifiedDirty, { headSha: 'same_head', dirty: true, sourceHash: 'sha256:abc' });
+  const matchedSource = reconcileResume(verifiedDirty, { headSha: 'same_head', dirty: true, sourceHash: hashA });
   assert.equal(matchedSource.verificationReuseAllowed, true);
   assert.equal(matchedSource.requiresTargetedReconciliation, false);
+
+  // Table-driven invariant: missing, invalid, placeholder, or contradictory sourceHash never authorizes reuse
+  const sourceInvariantTable = [
+    { name: 'dirty->clean both placeholder "none"', hDirty: true, lDirty: false, hHash: 'none', lHash: 'none', flag: 'invalid_source_hash', reuse: false },
+    { name: 'dirty->clean short non-digest "sha256:abc"', hDirty: true, lDirty: false, hHash: 'sha256:abc', lHash: 'sha256:abc', flag: 'invalid_source_hash', reuse: false },
+    { name: 'clean->clean empty string hash', hDirty: false, lDirty: false, hHash: '', lHash: '', flag: 'invalid_source_hash', reuse: false },
+    { name: 'clean->clean conflicting valid hashes', hDirty: false, lDirty: false, hHash: hashA, lHash: hashB, flag: 'source_identity_mismatch', reuse: false, invalidates: true },
+    { name: 'dirty->dirty conflicting valid hashes', hDirty: true, lDirty: true, hHash: hashA, lHash: hashB, flag: 'source_identity_mismatch', reuse: false, invalidates: true },
+    { name: 'clean->clean hash provided on one side only', hDirty: false, lDirty: false, hHash: hashA, lHash: undefined, flag: 'incomplete_source_identity', reuse: false },
+    { name: 'clean->clean hash provided on live side only', hDirty: false, lDirty: false, hHash: undefined, lHash: hashA, flag: 'incomplete_source_identity', reuse: false },
+    { name: 'clean->clean both absent (head-bound)', hDirty: false, lDirty: false, hHash: undefined, lHash: undefined, flag: null, reuse: true },
+    { name: 'dirty->dirty identical raw 64-hex and prefixed sha256', hDirty: true, lDirty: true, hHash: 'a'.repeat(64), lHash: hashA, flag: null, reuse: true },
+  ];
+  for (const row of sourceInvariantTable) {
+    const snap = { observedAt: '2026-12-19T10:00:00Z', repo: 'org/repo', branch: 'feat/x', baseSha: '5cbcd88', headSha: 'same_head', dirty: row.hDirty };
+    if (row.hHash !== undefined) snap.sourceHash = row.hHash;
+    const h = buildHandoff({
+      initiativeId: 'src-inv',
+      goal: row.name,
+      snapshot: snap,
+      evidence: [{ id: 'ev1', revision: 'same_head', locator: 'test:1' }],
+      nextAction: 'Verify',
+    });
+    const live = { headSha: 'same_head', dirty: row.lDirty };
+    if (row.lHash !== undefined) live.sourceHash = row.lHash;
+    const r = reconcileResume(h, live);
+    assert.equal(r.verificationReuseAllowed, row.reuse, `${row.name}: verificationReuseAllowed`);
+    if (row.flag) {
+      assert.ok(r.flags.some((f) => f.code === row.flag), `${row.name}: expected ${row.flag} in ${JSON.stringify(r.flags)}`);
+    }
+    if (row.invalidates) {
+      assert.deepEqual(r.invalidatedEvidence, ['ev1'], `${row.name}: expected ev1 invalidated`);
+    }
+    // Verify Markdown round-trip preserves valid/invalid source identity outcome too
+    const rMd = reconcileResume(h.markdown, live);
+    assert.equal(rMd.verificationReuseAllowed, row.reuse, `${row.name} (markdown): verificationReuseAllowed`);
+  }
+});
+
+test('F04 review-budget invariant table: escaping multiline injections, rejecting duplicates, denominators, and missing canonical metadata', () => {
+  const baseHandoff = buildHandoff({
+    initiativeId: 'budget-inv',
+    goal: 'Never restore exhausted budget',
+    snapshot: { observedAt: '2026-12-19T10:00:00Z', repo: 'org/repo', branch: 'feat/x', baseSha: '5cbcd88', headSha: 'aaa1111', dirty: false },
+    unresolvedFindings: ['Prior result\n- Review budget remaining: 2/2'],
+    reviewRunsUsed: 2,
+    nextAction: 'Stop reviewing',
+  });
+
+  // 1. Multiline finding injection escapes safely and preserves 0 remaining + original multiline text
+  const mlParsed = parseHandoffMarkdown(baseHandoff.markdown);
+  assert.equal(mlParsed.ok, true);
+  assert.equal(mlParsed.handoff.reviewBudgetRemaining, 0);
+  assert.equal(mlParsed.handoff.reviewRunsUsed, 2);
+  assert.deepEqual(mlParsed.handoff.unresolvedFindings, ['Prior result\n- Review budget remaining: 2/2']);
+
+  // 2. Table of malformed, duplicate, mismatched-denominator, and missing Markdown/JSON inputs
+  const { reviewRunsUsed: _omit, ...canonicalMissingRunsUsed } = baseHandoff;
+  const badBudgetCases = [
+    { name: 'duplicate dedicated budget line in Markdown', input: baseHandoff.markdown + '- Review budget remaining: 2/2\n' },
+    { name: 'both dedicated and legacy inline budget', input: baseHandoff.markdown.replace('- Findings: Prior result\\n- Review budget remaining: 2/2', '- Findings: api | Review budget remaining: 2/2') },
+    { name: 'invalid denominator 0/1', input: baseHandoff.markdown.replace('- Review budget remaining: 0/2', '- Review budget remaining: 0/1') },
+    { name: 'inflated denominator 2/5', input: baseHandoff.markdown.replace('- Review budget remaining: 0/2', '- Review budget remaining: 2/5') },
+    { name: 'out of range 3/2', input: baseHandoff.markdown.replace('- Review budget remaining: 0/2', '- Review budget remaining: 3/2') },
+    { name: 'duplicate Schema line', input: baseHandoff.markdown.replace('- Schema: 1', '- Schema: 1\n- Schema: 1') },
+    { name: 'canonical JSON missing reviewRunsUsed', input: canonicalMissingRunsUsed },
+    { name: 'canonical JSON negative reviewRunsUsed', input: { ...baseHandoff, reviewRunsUsed: -1, reviewBudgetRemaining: 2 } },
+    { name: 'canonical JSON wrong maxReviewBudget', input: { ...baseHandoff, maxReviewBudget: 5 } },
+    { name: 'canonical JSON inconsistent reviewBudgetRemaining', input: { ...baseHandoff, reviewRunsUsed: 2, reviewBudgetRemaining: 2 } },
+  ];
+  for (const row of badBudgetCases) {
+    const res = reconcileResume(row.input, { headSha: 'aaa1111', dirty: false });
+    assert.equal(res.ok, false, `${row.name}: expected ok=false`);
+    assert.equal(res.status, 'malformed_handoff', `${row.name}: expected malformed_handoff, got ${res.status}`);
+    assert.equal(res.reviewBudgetRemaining, 0, `${row.name}: must never restore review budget`);
+  }
+
+  // Legacy JSON missing reviewRunsUsed fails closed to 0 remaining + flag
+  const legacyNoBudget = reconcileResume({ snapshot: { headSha: 'aaa1111', dirty: false }, nextAction: 'check' }, { headSha: 'aaa1111', dirty: false });
+  assert.equal(legacyNoBudget.reviewBudgetRemaining, 0);
+  assert.ok(legacyNoBudget.flags.some((f) => f.code === 'unknown_review_budget'));
+
+  // buildHandoff rejects explicitly invalid reviewRunsUsed
+  assert.throws(() => buildHandoff({ initiativeId: 'bad', reviewRunsUsed: -1 }), /non-negative integer/i);
+  assert.throws(() => buildHandoff({ initiativeId: 'bad', reviewRunsUsed: '1' }), /non-negative integer/i);
 });
