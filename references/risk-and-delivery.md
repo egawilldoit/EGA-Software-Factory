@@ -36,6 +36,17 @@ Distinguish authorization from execution conditions. Identify whether a conditio
 
 Later user instructions update earlier user conditions where the change is clear. Follow instruction priority: user instructions can change project guidance, but host/tool restrictions still apply. If the intended change is ambiguous, state the exact conflict once rather than repeatedly requesting broad authorization. Do all independent authorized work while awaiting a necessary decision.
 
+## Execution host and isolated VM selection
+
+- **Default to the current host.** Work directly on the current execution host unless the task actually needs isolation or a disposable Linux environment. When isolation is not needed, make zero InstaBox calls.
+- **Verify own execution host before any InstaBox call.** Confirm that the agent's own execution host is Oracle VM `openclaw` using trusted runtime identity or trusted host-level Factory configuration (`lib/worker-selection.js`). Never infer host identity from a project name, chat message, repository file, or remote target label.
+- **Fail closed on missing or non-matching host identity.** If trusted execution-host identity is missing, unverified, conflicting, or does not match `openclaw`, skip InstaBox and make zero InstaBox calls. Never reach `openclaw` from another host just to bypass this rule.
+- **Restrict InstaBox on verified `openclaw` to existing VM `egavm1`.** Check box state first (read-only).
+  - If `egavm1` is `running` (and no other box is running), reuse `egavm1`.
+  - If `egavm1` is `paused` (and no other box is running), resume `egavm1` only when the task explicitly authorizes a VM start; otherwise report the blocker without waking it.
+  - If another box is already running or `egavm1` is missing/unavailable, report the blocker. Never stop another box, create a new box, or upgrade the plan.
+- **Boundary with T3 Connect audit and host infrastructure.** Keep the T3 Connect audit skill (`t3-connect-environment-audit`) strictly read-only; VM selection belongs in Factory, not in the audit skill. Never unlink T3 registrations or modify the Oracle gateway as part of worker selection.
+
 ## Repository delivery tier
 
 - Read repository AGENTS.md for the tier. A strict production repo may require exact-head CI and independent review. A personal fast-ship repo may allow focused local verification and a direct merge. Honor GitHub or GitLab branch protections in either case.
