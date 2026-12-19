@@ -14,11 +14,25 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
+      - name: Fetch and verify v2.3.0 baseline tag
+        shell: bash
+        run: |
+          set -euo pipefail
+          BASELINE_TAG="v2.3.0"
+          BASELINE_COMMIT="5cbcd889bc45afd205c3da7e07a650bd06baf5f7"
+          git fetch --no-tags --depth=1 origin "refs/tags/${BASELINE_TAG}:refs/tags/${BASELINE_TAG}"
+          resolved="$(git rev-parse --verify "refs/tags/${BASELINE_TAG}^{commit}")"
+          if [ "$resolved" != "$BASELINE_COMMIT" ]; then
+            echo "Baseline tag ${BASELINE_TAG} resolved to ${resolved}, expected ${BASELINE_COMMIT}" >&2
+            exit 1
+          fi
+          echo "Verified baseline ${BASELINE_TAG} -> ${resolved}"
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
       - run: npm run build
       - run: npm run test:catalog
+      - run: npm run test:v3
       - run: npm run test:gate
       - run: npm run test:package
       - run: npm test --prefix worker

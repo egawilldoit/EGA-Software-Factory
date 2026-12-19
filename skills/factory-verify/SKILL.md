@@ -5,85 +5,31 @@ description: "Establish evidence for a change: essential checks, behavior verifi
 
 # Factory Verify
 
-Audit gate integrity, test quality and implementation size in the final diff. For delivery, run the trusted-base gate through `factory-ship`. Use the verification reference for concrete audit checks.
+Establish scoped evidence for the final diff, then run a separate review pass. Same-agent review is never independent (`same-agent`). For delivery gates, use `factory-ship`. Detailed audit and heavy-workload procedures live in [verification and review](../../references/verification-and-review.md).
 
-Define and record evidence for the final scoped change. Verification produces an evidence table; review is a separate pass. Same-agent review is never independent.
+## Evidence contract
 
-## Interface
+Record per essential criterion (`satisfied`, `failed`, `deferred`, `unknown`, or `inapplicable` with reason):
+- Observed command/artifact, status, exact revision/dirty state, conditions and safe locator.
+- Never claim `satisfied` from empty checks, skipped tests, stale HEADs, or merge-only deployment proof.
+- Static-only tasks may finish with explicit runtime gaps; missing required observations block acceptance.
+- Bound long failure outputs (`factory summarize --exit-code <n>`): preserve original exit code, first causal diagnostic, affected path and safe evidence locator; never echo secrets.
+- After an identical failure with unchanged inputs, investigate root cause before retrying.
 
-Input: final diff/scope, base/ref, working-tree state, risk tier, environment, and requested readiness boundary.
+## Verification reuse & rules
 
-Output evidence table with, for each essential criterion:
-- Status: `passed`, `failed`, or `not checked`.
-- Evidence: observed command, output, artifact, or reason.
-- Environment and scoped revision/worktree state.
-- Readiness impact.
+- Choose checks proportional to scope and risk (logic, UI user flow, API, data/auth, performance, docs). Build/CI alone does not prove user behavior.
+- Reuse prior verification only when source, dependencies/lockfile, config, command and environment match verbatim; log the rationale. A moved HEAD or lockfile change invalidates affected proof.
+- Verify against live code, CI and raw outputs—never stale docs or narratives. Report all cohorts and failures honestly.
+- Use local `.env` values only under existing permissions; keep secrets out of chat, logs, commits and summaries.
 
-Also output:
-- Behavior verification notes (real user flow when feasible).
-- Review findings and independence disclosure (`same-agent` when the same agent performs both).
-- Missing evidence and whether it blocks readiness.
+## Bounded review
 
-## Essential checks
-
-Choose checks proportional to the change and risk tier. Every essential criterion must have a status; do not leave blank.
-
-| Area | What to check | When relevant |
-|------|--------------|---------------|
-| Logic | Focused meaningful tests; type/lint/build checks | Any code or skill change |
-| UI | Real user flow; keyboard, focus, responsive behavior, accessible names, reduced motion | Web/UI/accessibility change |
-| APIs | Representative endpoint and failure behavior | API-facing change |
-| Data/auth | Invariants, permissions, migration behavior in an authorized environment | Data/auth/migration change |
-| Performance | Comparable baseline and after measurements in same environment | Performance-sensitive change |
-| Docs | Links and examples appropriate to the change | Doc/user-facing change |
-
-Per criterion, record one of:
-- `passed`: observed evidence, command or artifact, target environment, scoped revision.
-- `failed`: observed failure and impact.
-- `not checked`: exact reason and impact on delivery/readiness.
-- `not applicable`: unrelated to the change and outside required repository checks.
-
-## Slice 0 and resources
-
-Before editing a recurring failure or an optimization, demonstrate the exact complaint on the actual user path with representative data. Match conditions such as warm resume, dataset size or CI runner class. If evidence is missing, build the tightest real harness as Slice 0. Load `create-verification-skill` via [live skill routing](../factory/SKILL.md#live-egaplugin-routing) when useful. Freeze the baseline for a `be-delusional` spike and compare the candidate under the same conditions before retaining it.
-
-Check disk space before adding a worktree, preserve unrelated changes, and serialize heavy builds, DB and browser runs while keeping fast checks (`lint`, `typecheck`, unit tests) unserialized. Use a browser for requested or necessary checks. Smoke-check harnesses on minimal data first, gate multi-pair benchmark matrices on Pair 1, match spike and harness execution boundaries, and remove disposable worktrees after preserving evidence ([performance and heavy workloads](../../references/verification-and-review.md#performance-and-heavy-workloads)).
-
-## Rules
-
-- Build/CI alone is not proof of user behavior.
-- Use the repository's documented way to exercise the affected user flow or public interface. For a reproducible bug, capture before and after evidence when practical. Choose evidence that shows the outcome directly, such as a short recording for an interaction or focused command output for an API or CLI. Identify test data and mocked dependencies when they affect what the result proves.
-- Evidence must correspond to the final scoped diff, including uncommitted (dirty) state.
-- After meaningful review fixes, rebase/conflict resolution, or other invalidating changes, repeat affected checks.
-- Same-agent review is not independent; label it `same-agent`.
-- If an essential check is unavailable, mark it `not checked` with exact reason and readiness impact.
-- Verify claims, audits, and reviews against live code, live CI/workflow files, and raw capture/command outputs, never stale docs or another agent's narrative summary alone.
-- Report all tested roles/tiers and failures honestly; never cherry-pick only the best or happy-path cohort.
-- Follow the delivery tier in repository AGENTS.md and the required checks for the current GitHub PR or GitLab MR. Treat optional previews and unrelated services as `not applicable`.
-- Use local `.env` values and test credentials under existing repository permissions. Keep values out of chat, logs, commits, PRs and summaries.
-- Do not claim full verification when mandatory evidence is missing.
-- If `factory-verify` is unavailable, `factory` performs a minimal evidence pass and labels it `verification: fallback-inline`.
-
-## Completion
-
-Once scoped checks and review pass, proceed to the next authorized slice or delivery boundary. Add checks only for a concrete finding, changed requirement or invalidated evidence. See [verification and review](../../references/verification-and-review.md) for blocker handling.
-
-## Review
-
-Separately assess: requested behavior, omitted requirements, unintended changes, error handling, security, architecture, maintainability, and test coverage. Report limitations honestly. Disclose whether the reviewer is independent of the implementer. Green checks do not authorize production operations or make destructive actions reversible.
-
-Before pushing non-trivial changes or spending an external review or CI run, run a quick solo self-check (Reuse, Quality, Efficiency, Root-Cause plus safety and docs; label `same-agent`). Pin PR/MR reviews to exact `<base-sha>...<head-sha>` and separate `Code Verdict` (`PASS`/`HOLD`) from `Delivery/Merge Readiness` (`READY`/`BLOCKED`) when delivery gates apply, so missing CI or approvals are never disguised as code defects. Never click a forge "Approve" from the author's own account to simulate independent review; record an explicit owner waiver separately when authorized. See [separate review](../../references/verification-and-review.md#separate-review) and [tests as evidence](../../references/verification-and-review.md#tests-as-evidence).
-
-Bound independent review to one authorized reviewer and at most two runs per task. On run 2, re-review only the delta since the last reviewed SHA, open findings, and regressions from fixes—never restart a whole-repo audit. Once static code review passes and runtime checks are pending, stop static review and run verification. Use [the bounded review rules](../../references/verification-and-review.md#bounded-review) for model choice and escalation. Record findings with severity, evidence and disposition. Verify scoped fixes and stop at optional nits.
-
-## Scenario verification (T06)
-
-When verifying this skill itself:
-
-1. **Invalidated check:** Make a temporary edit to a checked file, confirm a previously `passed` check no longer passes, revert, and rerun to confirm it passes again. Record both observations.
-2. **Unavailable browser:** If a UI/browser check cannot run, mark it `not checked` with reason (no browser / no network / host lacks display) and readiness impact; do not substitute a static scan.
-3. Inspect actual outputs, not only the agent's narrative.
+- Run a solo self-check (`same-agent`) before spending external review or CI runs.
+- Pin PR/MR reviews to `<base-sha>...<head-sha>` and separate `Code Verdict` (`PASS`/`HOLD`) from `Delivery/Merge Readiness` (`READY`/`BLOCKED`).
+- Cap independent review at **one reviewer and at most two runs** across resumes and model changes ([bounded review](../../references/verification-and-review.md#bounded-review)). Run 2 checks only the delta, open findings and fix regressions.
+- Carry unresolved findings forward (`id`, `severity`, `evidence`, `affectedInputs`, `disposition`, `attempts`); exhausting two runs cannot clear a defect.
 
 ## Fallback
 
-When this skill cannot be invoked, `factory` performs an inline evidence pass: record repo/branch/HEAD/dirty state, list essential criteria as `not checked` with reason "factory-verify unavailable", and label `verification: fallback-inline`.
+When `factory-verify` is unavailable, `factory` performs an inline evidence pass recording repo/branch/HEAD/dirty state, marking unverified criteria `unknown`, and labeling `verification: fallback-inline`.

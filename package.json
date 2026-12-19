@@ -1,6 +1,6 @@
 {
   "name": "@egawilldoit/factory",
-  "version": "2.3.0",
+  "version": "3.0.0",
   "description": "Local installer and delivery gate for the EGA Software Factory skills bundle.",
   "license": "UNLICENSED",
   "bin": {
@@ -16,7 +16,8 @@
     "build": "node scripts/build-bundle.js && node scripts/build-worker.mjs",
     "test:catalog": "node --test tests/catalog/*.test.js",
     "test:gate": "node --test tests/gate/run-scenarios.js",
-    "test:package": "node tests/installer/run-scenarios.js"
+    "test:package": "node tests/installer/run-scenarios.js",
+    "test:v3": "node --test tests/eval/*.test.js tests/cli/*.test.js tests/gate/f11-gitlab-observe.test.js"
   },
   "engines": {
     "node": ">=22"

@@ -433,12 +433,13 @@ check('update, rollback and recovery preserve unsafe or unowned new paths', () =
   fs.writeFileSync(file, body);
   const descriptorPath = path.join(expanded, 'bundle', 'bundle.json');
   const descriptor = JSON.parse(fs.readFileSync(descriptorPath, 'utf8'));
-  descriptor.version = '3.0.0';
+  const expandedVersion = `${baseMajor + 1}.0.0`;
+  descriptor.version = expandedVersion;
   descriptor.files.push({ path: rel, sha256: sha(Buffer.from(body)), bytes: Buffer.byteLength(body) });
   fs.writeFileSync(descriptorPath, JSON.stringify(descriptor));
   const packagePath = path.join(expanded, 'package.json');
   const metadata = JSON.parse(fs.readFileSync(packagePath, 'utf8'));
-  metadata.version = '3.0.0';
+  metadata.version = expandedVersion;
   fs.writeFileSync(packagePath, JSON.stringify(metadata));
 
   for (const kind of ['symlink', 'file']) for (const operation of ['update', 'rollback', 'recovery']) {
